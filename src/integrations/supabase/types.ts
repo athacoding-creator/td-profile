@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -40,6 +41,7 @@ export type Database = {
           scanned_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           id?: string
@@ -79,6 +81,7 @@ export type Database = {
           updated_at: string | null
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -106,6 +109,7 @@ export type Database = {
           position: string
           price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -146,6 +150,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_registration_type?: string
@@ -175,7 +180,7 @@ export type Database = {
           description: string | null
           ends_at: string | null
           episode_count: number
-          episode_youtube_urls: Json
+          episode_youtube_urls: NonNullable<Json>
           event_type: string | null
           gender: Database["public"]["Enums"]["event_gender"]
           google_pixel_id: string | null
@@ -209,6 +214,7 @@ export type Database = {
           venue: string
           youtube_url: string | null
         }
+        ComputedFields: never
         Insert: {
           allow_group_registration?: boolean
           city?: string | null
@@ -217,7 +223,7 @@ export type Database = {
           description?: string | null
           ends_at?: string | null
           episode_count?: number
-          episode_youtube_urls?: Json
+          episode_youtube_urls?: NonNullable<Json>
           event_type?: string | null
           gender?: Database["public"]["Enums"]["event_gender"]
           google_pixel_id?: string | null
@@ -259,7 +265,7 @@ export type Database = {
           description?: string | null
           ends_at?: string | null
           episode_count?: number
-          episode_youtube_urls?: Json
+          episode_youtube_urls?: NonNullable<Json>
           event_type?: string | null
           gender?: Database["public"]["Enums"]["event_gender"]
           google_pixel_id?: string | null
@@ -330,6 +336,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cta_href?: string | null
@@ -363,6 +370,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -395,6 +403,7 @@ export type Database = {
           phone: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivered?: boolean
@@ -428,6 +437,7 @@ export type Database = {
           updated_at: string
           whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -469,6 +479,7 @@ export type Database = {
           type: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           account_name?: string | null
           account_number?: string | null
@@ -508,6 +519,7 @@ export type Database = {
           ref_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -564,6 +576,7 @@ export type Database = {
           regency_name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           age?: number | null
@@ -636,6 +649,7 @@ export type Database = {
           qr_token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           code: string
@@ -674,6 +688,7 @@ export type Database = {
           updated_at: string | null
           whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           category_id?: string | null
@@ -719,6 +734,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cost_points: number
           created_at?: string
@@ -770,6 +786,7 @@ export type Database = {
           registered_by: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number | null
           attendance_mode?: string | null
@@ -839,6 +856,7 @@ export type Database = {
           name: string
           stock: number
         }
+        ComputedFields: never
         Insert: {
           cost_points: number
           created_at?: string
@@ -869,6 +887,7 @@ export type Database = {
           spreadsheet_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_error?: string | null
@@ -892,6 +911,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -911,14 +931,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_adjust_points: {
-        Args: { _amount: number; _reason?: string; _user_id: string }
-        Returns: number
-      }
       admin_get_event_qr: { Args: { _id: string }; Returns: string }
       admin_get_program_qr: { Args: { _id: string }; Returns: string }
-      archive_old_events: { Args: never; Returns: undefined }
-      check_is_admin: { Args: never; Returns: boolean }
+      archive_old_events: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      check_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       event_position_count: {
         Args: { _event_id: string; _position: string }
         Returns: number
@@ -953,7 +972,7 @@ export type Database = {
             }
             Returns: boolean
           }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       record_attendance: {
         Args: { _event_id: string; _token: string }
         Returns: string
