@@ -7,3 +7,4 @@
 - `event_types.value` adalah kode stabil yang dipakai oleh `events.event_type`; kode tidak boleh diubah setelah dipakai. Label, urutan, status aktif, dan `default_registration_type` (`free`, `infaq`, atau `paid`) dikelola admin.
 - Form Buat/Edit Event membaca tipe aktif dari `public.event_types`. Default pembayaran hanya mengisi nilai awal; `events.registration_type` tetap disimpan per event dan boleh berbeda dari default tipe. Jangan mengubah event lama saat default tipe diperbarui.
 - Tipe yang sudah direferensikan oleh `events.event_type` tidak boleh dihapus permanen; nonaktifkan tipe tersebut agar tidak muncul untuk event baru. Tipe legacy tetap dipertahankan dan dikelola melalui katalog.
+- Authorization is sourced from `public.user_roles`; UI navigation and route guards must mirror, but never replace, database and edge-function enforcement to prevent direct-request privilege bypass.
