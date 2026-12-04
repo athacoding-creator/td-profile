@@ -29,8 +29,8 @@ const navItems = [
 ];
 
 export default function AdminLayout() {
-  const { roles, isAdmin, isStaff } = useAuth();
-  const data = useAdminData({ isAdmin, isStaff });
+  const { roles, isAdmin } = useAuth();
+  const data = useAdminData();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isDashboard = location.pathname === "/admin" || location.pathname === "/admin/dashboard";
