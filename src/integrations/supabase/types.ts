@@ -928,14 +928,99 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      staff_payment_queue: {
+        Row: {
+          amount_paid: number | null
+          created_at: string | null
+          donor_message: string | null
+          event_id: string | null
+          event_title: string | null
+          guest_gender: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string | null
+          paid_at: string | null
+          payment_proof_url: string | null
+          payment_status: string | null
+          position: string | null
+          profile_city: string | null
+          profile_email: string | null
+          profile_full_name: string | null
+          profile_gender: Database["public"]["Enums"]["gender"] | null
+          profile_phone: string | null
+          registered_by: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_registered_by_fkey"
+            columns: ["registered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_redemption_queue: {
+        Row: {
+          cost_points: number | null
+          created_at: string | null
+          id: string | null
+          profile_full_name: string | null
+          profile_phone: string | null
+          reward_id: string | null
+          reward_name: string | null
+          status: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redemptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_get_event_qr: { Args: { _id: string }; Returns: string }
       admin_get_program_qr: { Args: { _id: string }; Returns: string }
+      admin_set_user_role: {
+        Args: { _role: string; _user_id: string }
+        Returns: undefined
+      }
       archive_old_events: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      can_access_staff_tools: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       check_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       event_position_count: {
@@ -977,9 +1062,25 @@ export type Database = {
         Args: { _event_id: string; _token: string }
         Returns: string
       }
+      staff_clear_payment_proof: {
+        Args: { _registration_id: string }
+        Returns: undefined
+      }
+      staff_record_attendance: {
+        Args: { _event_id: string; _user_id: string }
+        Returns: string
+      }
+      staff_update_payment: {
+        Args: { _registration_id: string; _status: string }
+        Returns: undefined
+      }
+      staff_update_redemption: {
+        Args: { _redemption_id: string; _status: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "staff" | "cashier"
       event_gender: "ALL" | "L" | "P"
       event_status: "active" | "finished" | "archived"
       gender: "L" | "P"
@@ -1110,7 +1211,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "staff", "cashier"],
       event_gender: ["ALL", "L", "P"],
       event_status: ["active", "finished", "archived"],
       gender: ["L", "P"],
