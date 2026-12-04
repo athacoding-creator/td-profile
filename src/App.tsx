@@ -1,6 +1,6 @@
 import { lazy, Suspense, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -105,8 +105,8 @@ const App = () => (
                   <Route path="/profil" element={<RequireAuth><Profil /></RequireAuth>} />
                   <Route path="/profil/qr" element={<RequireAuth><AttendanceQR /></RequireAuth>} />
                   <Route path="/profil/download" element={<DownloadApp />} />
-                  <Route path="/admin" element={<RequireAuth adminOnly><AdminLayout /></RequireAuth>}>
-                    <Route index element={<AdminDashboard />} />
+                  <Route path="/admin" element={<RequireAuth allowedRoles={["admin", "staff"]}><AdminLayout /></RequireAuth>}>
+                    <Route index element={<Navigate to="dashboard" replace />} />
                     <Route path="dashboard" element={<AdminDashboard />} />
                     <Route path="event" element={<AdminEvents />} />
                     <Route path="banner" element={<AdminBanners />} />

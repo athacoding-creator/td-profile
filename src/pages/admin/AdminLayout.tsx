@@ -1,10 +1,12 @@
-import { useLocation, NavLink, Outlet, useOutletContext } from "react-router-dom";
+import { useLocation, NavLink, Navigate, Outlet, useOutletContext } from "react-router-dom";
 import { Header } from "@/components/Header";
 import {
   LayoutDashboard, CalendarDays, Sparkles, Gift, Users, Settings as SettingsIcon, ShoppingBag, UserCircle, ClipboardCheck, CreditCard, Camera, QrCode, Menu, X, Lock, Image, Tags, Award
 } from "lucide-react";
 import { useAdminData, AdminData } from "./useAdminData";
 import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { canAccessAdminPath, getAdminEntryPath, STAFF_ADMIN_PATHS } from "@/lib/roleAccess";
 
 const navItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -27,7 +29,8 @@ const navItems = [
 ];
 
 export default function AdminLayout() {
-  const data = useAdminData();
+  const { roles, isAdmin, isStaff } = useAuth();
+  const data = useAdminData({ isAdmin, isStaff });
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isDashboard = location.pathname === "/admin" || location.pathname === "/admin/dashboard";
@@ -36,6 +39,14 @@ export default function AdminLayout() {
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
+
+  if (!canAccessAdminPath(roles, location.pathname)) {
+    return <Navigate to={getAdminEntryPath(roles)} replace />;
+  }
+
+  const visibleNavItems = isAdmin
+    ? navItems
+    : navItems.filter(({ to }) => STAFF_ADMIN_PATHS.includes(to as (typeof STAFF_ADMIN_PATHS)[number]));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -67,7 +78,7 @@ export default function AdminLayout() {
                   <div className="px-3 py-2 mb-1 hidden md:block border-b border-border/40">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Navigasi Admin</p>
                   </div>
-                  {navItems.map(({ to, label, icon: Icon }) => (
+                  {visibleNavItems.map(({ to, label, icon: Icon }) => (
                     <NavLink
                       key={to}
                       to={to}

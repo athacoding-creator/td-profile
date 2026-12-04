@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { AppRole } from "@/lib/roleAccess";
 
 type Profile = {
   id: string;
@@ -29,7 +30,11 @@ type AuthCtx = {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  roles: AppRole[];
   isAdmin: boolean;
+  isStaff: boolean;
+  isCashier: boolean;
+  canAccessAdmin: boolean;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -41,12 +46,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadExtras = async (uid: string) => {
     try {
-      const [{ data: prof, error: profError }, { data: roles, error: rolesError }] = await Promise.all([
+      const [{ data: prof, error: profError }, { data: userRoles, error: rolesError }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", uid),
       ]);
@@ -55,11 +60,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (rolesError) console.error("Error loading roles:", rolesError);
       
       setProfile(prof as any);
-      const isAdminUser = (roles ?? []).some((r: any) => r.role === "admin");
-      setIsAdmin(isAdminUser);
+      setRoles((userRoles ?? []).map((r) => r.role as AppRole));
     } catch (err) {
       console.error("Error loading extras:", err);
-      setIsAdmin(false);
+      setRoles([]);
     }
   };
 
@@ -76,7 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
       } else {
         setProfile(null);
-        setIsAdmin(false);
+        setRoles([]);
       }
     });
     supabase.auth.getSession().then(({ data: { session: s } }) => {
@@ -107,8 +111,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
+  const isAdmin = roles.includes("admin");
+  const isStaff = roles.includes("staff");
+  const isCashier = roles.includes("cashier");
+  const canAccessAdmin = isAdmin || isStaff;
+
   return (
-    <Ctx.Provider value={{ user, session, profile, isAdmin, loading, refreshProfile, signOut }}>
+    <Ctx.Provider value={{ user, session, profile, roles, isAdmin, isStaff, isCashier, canAccessAdmin, loading, refreshProfile, signOut }}>
       {children}
     </Ctx.Provider>
   );

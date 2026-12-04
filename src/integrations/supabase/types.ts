@@ -990,23 +990,16 @@ export type Database = {
         Returns: {
           amount_paid: number
           created_at: string
-          donor_message: string
           event_id: string
           event_title: string
-          guest_gender: string
           guest_name: string
-          guest_phone: string
           id: string
           paid_at: string
           payment_proof_url: string
           payment_status: string
           position: string
-          profile_city: string
-          profile_email: string
           profile_full_name: string
-          profile_gender: string
           profile_phone: string
-          registered_by: string
           user_id: string
         }[]
       }
