@@ -928,84 +928,7 @@ export type Database = {
       }
     }
     Views: {
-      staff_payment_queue: {
-        Row: {
-          amount_paid: number | null
-          created_at: string | null
-          donor_message: string | null
-          event_id: string | null
-          event_title: string | null
-          guest_gender: string | null
-          guest_name: string | null
-          guest_phone: string | null
-          id: string | null
-          paid_at: string | null
-          payment_proof_url: string | null
-          payment_status: string | null
-          position: string | null
-          profile_city: string | null
-          profile_email: string | null
-          profile_full_name: string | null
-          profile_gender: Database["public"]["Enums"]["gender"] | null
-          profile_phone: string | null
-          registered_by: string | null
-          user_id: string | null
-        }
-        ComputedFields: never
-        Relationships: [
-          {
-            foreignKeyName: "registrations_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "registrations_registered_by_fkey"
-            columns: ["registered_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "registrations_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      staff_redemption_queue: {
-        Row: {
-          cost_points: number | null
-          created_at: string | null
-          id: string | null
-          profile_full_name: string | null
-          profile_phone: string | null
-          reward_id: string | null
-          reward_name: string | null
-          status: string | null
-          user_id: string | null
-        }
-        ComputedFields: never
-        Relationships: [
-          {
-            foreignKeyName: "redemptions_reward_id_fkey"
-            columns: ["reward_id"]
-            isOneToOne: false
-            referencedRelation: "rewards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "redemptions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
       admin_get_event_qr: { Args: { _id: string }; Returns: string }
@@ -1017,10 +940,6 @@ export type Database = {
       archive_old_events: {
         Args: Record<PropertyKey, never>
         Returns: undefined
-      }
-      can_access_staff_tools: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
       }
       check_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       event_position_count: {
@@ -1065,6 +984,45 @@ export type Database = {
       staff_clear_payment_proof: {
         Args: { _registration_id: string }
         Returns: undefined
+      }
+      staff_get_payment_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_paid: number
+          created_at: string
+          donor_message: string
+          event_id: string
+          event_title: string
+          guest_gender: string
+          guest_name: string
+          guest_phone: string
+          id: string
+          paid_at: string
+          payment_proof_url: string
+          payment_status: string
+          position: string
+          profile_city: string
+          profile_email: string
+          profile_full_name: string
+          profile_gender: string
+          profile_phone: string
+          registered_by: string
+          user_id: string
+        }[]
+      }
+      staff_get_redemption_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cost_points: number
+          created_at: string
+          id: string
+          profile_full_name: string
+          profile_phone: string
+          reward_id: string
+          reward_name: string
+          status: string
+          user_id: string
+        }[]
       }
       staff_record_attendance: {
         Args: { _event_id: string; _user_id: string }
