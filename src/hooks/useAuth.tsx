@@ -114,7 +114,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const isAdmin = roles.includes("admin");
   const isStaff = roles.includes("staff");
   const isCashier = roles.includes("cashier");
-  const canAccessAdmin = isAdmin || isStaff;
+  const canAccessAdmin = isAdmin || isStaff || isCashier;
 
   return (
     <Ctx.Provider value={{ user, session, profile, roles, isAdmin, isStaff, isCashier, canAccessAdmin, loading, refreshProfile, signOut }}>
