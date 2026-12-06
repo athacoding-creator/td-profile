@@ -129,7 +129,7 @@ export default function Shop() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground/70">Teras Dakwah</p>
               <h1 className="mt-2 font-display text-3xl font-bold">Shop</h1>
-              <p className="mt-2 max-w-md text-sm leading-6 text-primary-foreground/80">Pesan merchandise dan kebutuhan dakwah dengan mudah. Pilih produk, checkout, lalu konfirmasi pembayaran melalui WhatsApp.</p>
+              <p className="mt-2 max-w-md text-sm leading-6 text-primary-foreground/80">Pesan Kopi Ruang Rasa dengan mudah. Pilih menu, checkout, lalu konfirmasi pembayaran.</p>
             </div>
             <div className="hidden rounded-2xl bg-white/10 p-3 sm:block"><ShoppingBag className="h-8 w-8" /></div>
           </div>
