@@ -1,0 +1,97 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Supabase Shop types are generated after migration deployment. */
+import { FormEvent, useEffect, useState } from "react";
+import { Edit3, ImagePlus, Layers3, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ImagePicker } from "@/components/admin/ImagePicker";
+import { Section } from "./components";
+import { supabase } from "@/integrations/supabase/client";
+import { formatRupiah, ShopCategory, ShopProduct } from "@/lib/shop";
+
+const db = supabase as any;
+const blankForm = { id: "", category_id: "", name: "", description: "", image_url: "", price: "", stock: "0", is_available: true };
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || crypto.randomUUID();
+
+export default function ShopProducts() {
+  const [products, setProducts] = useState<ShopProduct[]>([]);
+  const [categories, setCategories] = useState<ShopCategory[]>([]);
+  const [form, setForm] = useState(blankForm);
+  const [categoryName, setCategoryName] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    const [{ data: categoryData }, { data: productData }] = await Promise.all([
+      db.from("shop_product_categories").select("*").order("sort_order").order("name"),
+      db.from("shop_products").select("*").order("created_at", { ascending: false }),
+    ]);
+    setCategories((categoryData ?? []) as ShopCategory[]);
+    setProducts((productData ?? []).map((product: any) => ({ ...product, price: Number(product.price), stock: Number(product.stock) })));
+    setLoading(false);
+  };
+  useEffect(() => { void load(); }, []);
+
+  const createCategory = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!categoryName.trim()) return;
+    const { error } = await db.from("shop_product_categories").insert({ name: categoryName.trim(), slug: slugify(categoryName), sort_order: categories.length });
+    if (error) return toast.error(error.message);
+    setCategoryName("");
+    toast.success("Kategori dibuat");
+    await load();
+  };
+
+  const editProduct = (product: ShopProduct) => setForm({ id: product.id, category_id: product.category_id ?? "", name: product.name, description: product.description ?? "", image_url: product.image_url ?? "", price: String(product.price), stock: String(product.stock), is_available: product.is_available });
+  const reset = () => setForm(blankForm);
+
+  const saveProduct = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!form.name.trim()) return toast.error("Nama produk wajib diisi");
+    const price = Number(form.price);
+    const stock = Number(form.stock);
+    if (!Number.isFinite(price) || price < 0) return toast.error("Harga tidak valid");
+    if (!Number.isInteger(stock) || stock < 0) return toast.error("Stok harus berupa bilangan bulat");
+    setSaving(true);
+    try {
+      const payload = { category_id: form.category_id || null, name: form.name.trim(), slug: slugify(form.name), description: form.description.trim() || null, image_url: form.image_url.trim() || null, price, stock, is_available: form.is_available };
+      const result = form.id ? await db.from("shop_products").update(payload).eq("id", form.id) : await db.from("shop_products").insert(payload);
+      if (result.error) throw result.error;
+      toast.success(form.id ? "Produk diperbarui" : "Produk ditambahkan");
+      reset();
+      await load();
+    } catch (error: any) {
+      toast.error(error?.message ?? "Produk gagal disimpan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const archiveProduct = async (product: ShopProduct) => {
+    if (!window.confirm(`Nonaktifkan produk ${product.name}?`)) return;
+    const { error } = await db.from("shop_products").update({ is_available: false }).eq("id", product.id);
+    if (error) return toast.error(error.message);
+    toast.success("Produk dinonaktifkan");
+    await load();
+  };
+
+  const visible = products.filter((product) => `${product.name} ${product.description ?? ""}`.toLowerCase().includes(search.toLowerCase()));
+
+  return <div className="w-full space-y-6">
+    <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Shop Catalog</p><h1 className="font-display text-3xl font-bold">Produk Shop</h1><p className="text-sm text-muted-foreground">Kelola katalog, foto, harga, stok, dan ketersediaan produk.</p></div>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
+      <Section title="Daftar Produk" action={<div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari produk..." className="h-9 w-44 pl-9" /></div>}>
+        <div className="space-y-3">{loading ? <div className="py-10 text-center text-sm text-muted-foreground">Memuat produk...</div> : visible.length === 0 ? <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">Belum ada produk.</div> : visible.map((product) => <div key={product.id} className="flex gap-3 rounded-2xl border border-border/60 p-3"><div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted">{product.image_url ? <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImagePlus className="h-7 w-7 text-muted-foreground/40" /></div>}</div><div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h3 className="truncate text-sm font-semibold">{product.name}</h3><p className="mt-0.5 text-xs text-muted-foreground">{categories.find((category) => category.id === product.category_id)?.name ?? "Tanpa kategori"}</p></div><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${product.is_available && product.stock > 0 ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{product.is_available ? (product.stock > 0 ? "Tersedia" : "Stok habis") : "Nonaktif"}</span></div><div className="mt-2 flex items-center justify-between gap-2"><div><p className="font-bold text-accent">{formatRupiah(product.price)}</p><p className="text-[11px] text-muted-foreground">Stok: {product.stock}</p></div><div className="flex gap-1"><Button type="button" variant="outline" size="sm" onClick={() => editProduct(product)}><Edit3 className="mr-1 h-3.5 w-3.5" />Edit</Button>{product.is_available && <Button type="button" variant="ghost" size="sm" onClick={() => void archiveProduct(product)} className="text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>}</div></div></div></div>)}</div>
+      </Section>
+      <div className="space-y-6">
+        <Section title={form.id ? "Edit Produk" : "Tambah Produk"} action={form.id ? <button type="button" onClick={reset} className="text-xs text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button> : undefined}>
+          <form onSubmit={saveProduct} className="space-y-4"><div className="space-y-1.5"><Label>Foto produk</Label><ImagePicker value={form.image_url} onChange={(value) => setForm((current) => ({ ...current, image_url: value }))} bucket="shop-products" /></div><div className="space-y-1.5"><Label>Nama produk</Label><Input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: Kaos Teras Dakwah" /></div><div className="space-y-1.5"><Label>Kategori</Label><select value={form.category_id} onChange={(event) => setForm((current) => ({ ...current, category_id: event.target.value }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Tanpa kategori</option>{categories.filter((category) => category.is_active !== false).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div><div className="space-y-1.5"><Label>Deskripsi</Label><textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Deskripsi singkat produk" /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Harga (Rp)</Label><Input type="number" min="0" value={form.price} onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} /></div><div className="space-y-1.5"><Label>Stok</Label><Input type="number" min="0" step="1" value={form.stock} onChange={(event) => setForm((current) => ({ ...current, stock: event.target.value }))} /></div></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_available} onChange={(event) => setForm((current) => ({ ...current, is_available: event.target.checked }))} /> Produk ditampilkan dan dapat dipesan</label><Button type="submit" disabled={saving} className="w-full"><Save className="mr-2 h-4 w-4" />{saving ? "Menyimpan..." : form.id ? "Simpan Perubahan" : "Tambah Produk"}</Button></form>
+        </Section>
+        <Section title="Kategori Produk"><form onSubmit={createCategory} className="flex gap-2"><Input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="Nama kategori baru" /><Button type="submit" size="icon" aria-label="Tambah kategori"><Plus className="h-4 w-4" /></Button></form><div className="mt-3 space-y-2">{categories.map((category) => <div key={category.id} className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-sm"><span className="flex items-center gap-2"><Layers3 className="h-4 w-4 text-muted-foreground" />{category.name}</span><span className="text-xs text-muted-foreground">{category.is_active ? "Aktif" : "Nonaktif"}</span></div>)}</div></Section>
+      </div>
+    </div>
+  </div>;
+}

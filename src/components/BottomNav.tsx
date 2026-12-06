@@ -1,11 +1,11 @@
-import { Home, Calendar, GraduationCap, Ticket, User } from "lucide-react";
+import { Home, Calendar, ShoppingBag, Ticket, User } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useT } from "@/i18n";
 
 const items = [
   { to: "/", icon: Home, label: "Beranda" },
   { to: "/event", icon: Calendar, label: "Event" },
-  { to: "/kelas", icon: GraduationCap, label: "Kelas" },
+  { to: "/shop", icon: ShoppingBag, label: "Shop" },
   { to: "/riwayat", icon: Ticket, label: "Riwayat" },
   { to: "/profil", icon: User, label: "Profil" },
 ];

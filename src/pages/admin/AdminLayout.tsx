@@ -10,6 +10,7 @@ import { canAccessAdminPath, getAdminEntryPath, STAFF_ADMIN_PATHS } from "@/lib/
 
 const navItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/admin/shop", label: "Shop", icon: ShoppingBag },
 
   { to: "/admin/event", label: "Event", icon: CalendarDays },
   { to: "/admin/banner", label: "Banner Home", icon: Image },
@@ -26,6 +27,11 @@ const navItems = [
   { to: "/admin/merchandise", label: "Merchandise", icon: ShoppingBag },
   { to: "/admin/penukaran", label: "Penukaran", icon: Gift },
   { to: "/admin/pengaturan", label: "Pengaturan", icon: SettingsIcon },
+];
+
+const adminShopItems = [
+  { to: "/admin/shop/products", label: "Produk Shop", icon: Tags },
+  { to: "/admin/shop/settings", label: "Pengaturan Shop", icon: SettingsIcon },
 ];
 
 export default function AdminLayout() {
@@ -45,8 +51,10 @@ export default function AdminLayout() {
   }
 
   const visibleNavItems = isAdmin
-    ? navItems
-    : navItems.filter(({ to }) => STAFF_ADMIN_PATHS.includes(to as (typeof STAFF_ADMIN_PATHS)[number]));
+    ? [...navItems, ...adminShopItems]
+    : roles.includes("cashier")
+      ? navItems.filter(({ to }) => to === "/admin/shop")
+      : navItems.filter(({ to }) => STAFF_ADMIN_PATHS.includes(to as (typeof STAFF_ADMIN_PATHS)[number]));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

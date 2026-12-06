@@ -1,5 +1,4 @@
 import { useT } from "@/i18n";
-import { getCurriculumProgramIds, isCurriculumEvent } from "@/lib/classListing";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Search, X, AlertTriangle, SlidersHorizontal, Check } from "lucide-react";
@@ -64,7 +63,7 @@ type Ev = {
   event_type?: string | null;
 };
 
-export default function Events({ classOnly = false }: { classOnly?: boolean }) {
+export default function Events() {
   const { t } = useT();
   const { profile } = useAuth();
   const [events, setEvents] = useState<Ev[]>([]);
@@ -120,23 +119,12 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
       const availablePrograms = (programRows ?? []) as { id: string; name: string; category: string | null }[];
       if (!cancelled) setPrograms(availablePrograms);
 
-      const curriculumProgramIds = getCurriculumProgramIds(availablePrograms);
-      if (classOnly && curriculumProgramIds.length === 0) {
-        if (!cancelled) {
-          setEvents([]);
-          setLoading(false);
-        }
-        return;
-      }
-
-      let query = supabase
+      const query = supabase
         .from("events")
         .select("id,title,venue,poster_url,gender,starts_at,ends_at,status,is_pinned,is_recurring,recurring_days,recurring_start_time,recurring_end_time,recurring_until,is_online,program_id,event_type")
-        .in("status", classOnly ? ["active", "finished", "archived"] : ["active", "finished"])
+        .in("status", ["active", "finished", "archived"])
         .order("is_pinned", { ascending: false })
         .order("starts_at", { ascending: false });
-
-      if (classOnly) query = query.in("program_id", curriculumProgramIds);
 
       const { data, error } = await query.limit(200);
       if (error) {
@@ -159,16 +147,10 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [classOnly, reloadKey]);
-
-  useEffect(() => {
-    setFilterProgram("ALL");
-    setFilterDate(undefined);
-  }, [classOnly]);
+  }, [reloadKey]);
 
   const activeFilters = (filterProgram !== "ALL" ? 1 : 0) + (filterDate ? 1 : 0);
-  const curriculumProgramIds = new Set(getCurriculumProgramIds(programs));
-  const visiblePrograms = classOnly ? programs.filter((program) => program.category === "episode") : programs;
+  const visiblePrograms = programs;
 
   // Filter events based on search query and gender
   const filteredEvents = events.filter((e) => {
@@ -181,7 +163,6 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
     const matchesDate =
       !filterDate || format(new Date(e.starts_at), "yyyy-MM-dd") === format(filterDate, "yyyy-MM-dd");
 
-    if (classOnly && !isCurriculumEvent(e, curriculumProgramIds)) return false;
     return matchesSearch && matchesGender && matchesProgram && matchesDate;
   });
 
@@ -281,9 +262,9 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
       )}
       
       <main className="container py-6">
-        <h1 className="font-display text-2xl font-bold text-foreground">{classOnly ? t("Kelas") : t("Event")}</h1>
+        <h1 className="font-display text-2xl font-bold text-foreground">Event &amp; Kelas</h1>
         <p className="text-sm text-muted-foreground">
-          {t(classOnly ? "Semua kajian berkurikulum mendatang dan yang telah selesai." : "Semua event mendatang dan yang telah selesai.")}
+          Semua event dan kelas mendatang maupun yang telah selesai.
         </p>
 
         {/* Search + satu tombol filter di ujung kanan (sheet terbuka dari bawah) */}
@@ -293,7 +274,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
             <Input
               type="text"
               inputMode="search"
-              placeholder={t(classOnly ? "Cari kelas..." : "Cari event...")}
+              placeholder={t("Cari event atau kelas...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-12 pl-10 pr-[5.5rem] text-base"
@@ -311,7 +292,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
             <button
               type="button"
               onClick={() => setFilterOpen(true)}
-              aria-label={t(classOnly ? "Filter Kelas" : "Filter event")}
+              aria-label={t("Filter event")}
               className="absolute right-2 top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-full bg-accent/10 px-3 text-accent transition-colors hover:bg-accent/20 active:bg-accent/25"
             >
               <SlidersHorizontal className="h-[18px] w-[18px]" />
@@ -325,7 +306,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
 
           {(searchQuery || activeFilters > 0) && (
             <p className="mt-2 px-1 text-xs text-muted-foreground">
-              {t("Ditemukan")} {upcoming.length + finished.length} {t(classOnly ? "kelas" : "event")}
+              {t("Ditemukan")} {upcoming.length + finished.length} event/kelas
               {filterProgram !== "ALL" && ` · ${programs.find((p) => p.id === filterProgram)?.name ?? ""}`}
               {filterDate && ` · ${format(filterDate, "d MMM yyyy")}`}
             </p>
@@ -336,7 +317,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
         <Drawer open={filterOpen} onOpenChange={setFilterOpen} shouldScaleBackground={false}>
           <DrawerContent className="mx-auto max-h-[85dvh] w-full max-w-md">
             <DrawerHeader className="text-center">
-              <DrawerTitle className="font-display text-lg">{t(classOnly ? "Filter Kelas" : "Filter Event")}</DrawerTitle>
+              <DrawerTitle className="font-display text-lg">{t("Filter Event")}</DrawerTitle>
               <DrawerDescription className="sr-only">{t("Pilih program atau tanggal")}</DrawerDescription>
             </DrawerHeader>
 
@@ -409,7 +390,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
                 onClick={() => setFilterOpen(false)}
                 className="h-12 flex-1 rounded-xl bg-accent text-sm font-semibold text-accent-foreground transition-colors active:bg-accent/90"
               >
-                {t("Tampilkan")} {upcoming.length + finished.length} {t(classOnly ? "kelas" : "event")}
+                {t("Tampilkan")} {upcoming.length + finished.length} event/kelas
               </button>
             </DrawerFooter>
           </DrawerContent>
@@ -418,7 +399,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
         {loadError ? (
           <section className="mt-10 flex flex-col items-center gap-3 py-10 text-center">
             <p className="text-sm text-muted-foreground">
-              {t(classOnly ? "Daftar kelas tidak dapat dimuat. Periksa koneksi lalu coba lagi." : "Daftar event tidak dapat dimuat. Periksa koneksi lalu coba lagi.")}
+              Daftar event dan kelas tidak dapat dimuat. Periksa koneksi lalu coba lagi.
             </p>
             <Button type="button" variant="outline" onClick={() => setReloadKey((key) => key + 1)}>
               {t("Coba Lagi")}
@@ -428,7 +409,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
         <>
         <section className="mt-6">
           <h2 className="font-display text-lg font-semibold text-foreground">
-            {t(classOnly ? "Kelas Mendatang" : "Event Mendatang")}
+            Event &amp; Kelas Mendatang
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
             {loading ? (
@@ -446,7 +427,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
                 {upcoming.map((e) => <Card key={e.id} e={e} isFinished={false} />)}
                 {!upcoming.length && (
                 <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
-                  {t(classOnly ? "Belum ada kelas mendatang." : "Belum ada event mendatang.")}
+                  Belum ada event atau kelas mendatang.
                 </p>
                 )}
               </>
@@ -456,7 +437,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
 
         <section className="mt-10">
           <h2 className="font-display text-lg font-semibold text-foreground">
-            {t(classOnly ? "Kelas Selesai (Tonton Ulang)" : "Event Selesai (Tonton Ulang)")}
+            Event &amp; Kelas Selesai (Tonton Ulang)
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
             {loading ? (
@@ -474,7 +455,7 @@ export default function Events({ classOnly = false }: { classOnly?: boolean }) {
                 {finished.map((e) => <Card key={e.id} e={e} isFinished={true} />)}
                 {!finished.length && (
                 <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
-                  {t(classOnly ? "Belum ada kelas selesai." : "Belum ada event selesai.")}
+                  Belum ada event atau kelas selesai.
                 </p>
                 )}
               </>

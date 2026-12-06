@@ -1,0 +1,197 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Supabase Shop types are generated after migration deployment. */
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, ChevronDown, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
+import { toast } from "sonner";
+import { Header } from "@/components/Header";
+import { BottomNav } from "@/components/BottomNav";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { formatRupiah, ShopCategory, ShopProduct } from "@/lib/shop";
+
+const db = supabase as any;
+
+type CartLine = { product: ShopProduct; quantity: number };
+
+const readCart = (): CartLine[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("td-shop-cart") ?? "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export default function Shop() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [products, setProducts] = useState<ShopProduct[]>([]);
+  const [categories, setCategories] = useState<ShopCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [cart, setCart] = useState<CartLine[]>(readCart);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem("td-shop-cart", JSON.stringify(cart));
+  }, [cart]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      const [{ data: categoryData, error: categoryError }, { data: productData, error: productError }] = await Promise.all([
+        db.from("shop_product_categories").select("id,name,slug,sort_order,is_active").eq("is_active", true).order("sort_order").order("name"),
+        db.from("shop_products").select("id,category_id,name,slug,description,image_url,price,stock,is_available").eq("is_available", true).order("created_at", { ascending: false }),
+      ]);
+      if (categoryError || productError) {
+        console.error("load shop catalog", categoryError ?? productError);
+        if (!cancelled) toast.error("Katalog Shop belum dapat dimuat. Coba lagi.");
+      }
+      if (!cancelled) {
+        setCategories((categoryData ?? []) as ShopCategory[]);
+        const nextProducts = (productData ?? []).map((product: any) => ({ ...product, price: Number(product.price), stock: Number(product.stock) })) as ShopProduct[];
+        setProducts(nextProducts);
+        setCart((current) => current
+          .map((line) => {
+            const latest = nextProducts.find((product) => product.id === line.product.id);
+            return latest ? { product: latest, quantity: Math.min(line.quantity, latest.stock) } : null;
+          })
+          .filter((line): line is CartLine => Boolean(line && line.quantity > 0)));
+        setLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
+
+  const filteredProducts = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return products.filter((product) => {
+      const matchesCategory = category === "all" || product.category_id === category;
+      const matchesQuery = !normalized || `${product.name} ${product.description ?? ""}`.toLowerCase().includes(normalized);
+      return matchesCategory && matchesQuery;
+    });
+  }, [category, products, query]);
+
+  const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+
+  const updateQuantity = (product: ShopProduct, nextQuantity: number) => {
+    setCart((current) => {
+      if (nextQuantity <= 0) return current.filter((line) => line.product.id !== product.id);
+      const quantity = Math.min(nextQuantity, product.stock);
+      const existing = current.find((line) => line.product.id === product.id);
+      if (existing) return current.map((line) => line.product.id === product.id ? { ...line, product, quantity } : line);
+      return [...current, { product, quantity }];
+    });
+  };
+
+  const checkout = async () => {
+    if (!cart.length) return;
+    if (!user) {
+      navigate("/auth", { state: { from: "/shop" } });
+      return;
+    }
+    setCheckoutLoading(true);
+    try {
+      const idempotencyKey = crypto.randomUUID();
+      const { data, error } = await db.rpc("shop_create_order", {
+        _items: cart.map((line) => ({ product_id: line.product.id, quantity: line.quantity })),
+        _idempotency_key: idempotencyKey,
+      });
+      if (error) throw error;
+      const created = Array.isArray(data) ? data[0] : data;
+      if (!created?.order_id) throw new Error("Pesanan tidak berhasil dibuat");
+      setCart([]);
+      setCheckoutOpen(false);
+      setCartOpen(false);
+      navigate(`/shop/orders/${created.order_id}`);
+    } catch (error: any) {
+      toast.error(error?.message?.replace("Error: ", "") ?? "Checkout gagal. Stok mungkin baru saja berubah.");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-28">
+      <Header />
+      <main className="container px-4 py-6">
+        <section className="rounded-3xl bg-primary p-5 text-primary-foreground shadow-lg shadow-primary/15 sm:p-7">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground/70">Teras Dakwah</p>
+              <h1 className="mt-2 font-display text-3xl font-bold">Shop</h1>
+              <p className="mt-2 max-w-md text-sm leading-6 text-primary-foreground/80">Pesan merchandise dan kebutuhan dakwah dengan mudah. Pilih produk, checkout, lalu konfirmasi pembayaran melalui WhatsApp.</p>
+            </div>
+            <div className="hidden rounded-2xl bg-white/10 p-3 sm:block"><ShoppingBag className="h-8 w-8" /></div>
+          </div>
+          <Link to="/shop/orders" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary-foreground underline-offset-4 hover:underline">
+            Lihat riwayat pesanan <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
+
+        <section className="sticky top-0 z-20 -mx-4 mt-5 space-y-3 bg-background/95 px-4 py-2 backdrop-blur-md">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari produk..." className="h-11 rounded-xl pl-9" />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <button type="button" onClick={() => setCategory("all")} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${category === "all" ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}>Semua</button>
+            {categories.map((item) => (
+              <button key={item.id} type="button" onClick={() => setCategory(item.id)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${category === item.id ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}>{item.name}</button>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div><h2 className="font-display text-xl font-bold">Produk Pilihan</h2><p className="text-xs text-muted-foreground">{products.length} produk tersedia</p></div>
+            <button type="button" onClick={() => setCartOpen(true)} className="relative rounded-full border border-border bg-card p-2.5 text-foreground shadow-sm" aria-label="Buka keranjang">
+              <ShoppingCart className="h-5 w-5" />
+              {itemCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">{itemCount}</span>}
+            </button>
+          </div>
+          {loading ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="space-y-3"><Skeleton className="aspect-square rounded-2xl" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/5" /></div>)}</div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-12 text-center"><Package className="mx-auto h-10 w-10 text-muted-foreground/50" /><p className="mt-3 font-semibold">Produk belum tersedia</p><p className="mt-1 text-sm text-muted-foreground">Coba ubah kata kunci atau kategori pencarian.</p></div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {filteredProducts.map((product) => {
+                const line = cart.find((item) => item.product.id === product.id);
+                const soldOut = product.stock <= 0;
+                return <article key={product.id} className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
+                  <div className="relative aspect-square overflow-hidden bg-muted">
+                    {product.image_url ? <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-muted-foreground/35" /></div>}
+                    {soldOut && <span className="absolute inset-x-2 top-2 rounded-full bg-black/70 px-2 py-1 text-center text-[10px] font-semibold text-white">Stok habis</span>}
+                  </div>
+                  <div className="space-y-2 p-3">
+                    <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5">{product.name}</h3>
+                    {product.description && <p className="line-clamp-2 min-h-8 text-[11px] leading-4 text-muted-foreground">{product.description}</p>}
+                    <p className="font-bold text-accent">{formatRupiah(product.price)}</p>
+                    <p className="text-[10px] text-muted-foreground">{product.stock > 0 ? `Stok ${product.stock}` : "Tidak tersedia"}</p>
+                    {line ? <div className="flex items-center justify-between rounded-xl bg-muted p-1"><button type="button" onClick={() => updateQuantity(product, line.quantity - 1)} className="rounded-lg p-1.5 hover:bg-background"><Minus className="h-4 w-4" /></button><span className="text-sm font-bold">{line.quantity}</span><button type="button" disabled={line.quantity >= product.stock} onClick={() => updateQuantity(product, line.quantity + 1)} className="rounded-lg p-1.5 hover:bg-background disabled:opacity-40"><Plus className="h-4 w-4" /></button></div> : <Button type="button" disabled={soldOut} onClick={() => updateQuantity(product, 1)} className="h-9 w-full rounded-xl text-xs">{soldOut ? "Habis" : "Tambah"}</Button>}
+                  </div>
+                </article>;
+              })}
+            </div>
+          )}
+        </section>
+      </main>
+      {itemCount > 0 && <button type="button" onClick={() => setCartOpen(true)} className="fixed bottom-[76px] left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-[448px] -translate-x-1/2 items-center justify-between rounded-2xl bg-accent px-4 py-3 text-accent-foreground shadow-xl shadow-accent/20"><span className="flex items-center gap-2 text-sm font-semibold"><ShoppingCart className="h-4 w-4" />{itemCount} item di keranjang</span><span className="text-sm font-bold">{formatRupiah(subtotal)}</span></button>}
+      <BottomNav />
+
+      {cartOpen && <div className="fixed inset-0 z-50 bg-black/40" onClick={() => setCartOpen(false)}><div className="absolute inset-x-0 bottom-0 mx-auto max-w-[480px] rounded-t-3xl bg-background p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}><div className="mb-4 flex items-center justify-between"><div><h2 className="font-display text-xl font-bold">Keranjang</h2><p className="text-xs text-muted-foreground">{itemCount} item dipilih</p></div><button type="button" onClick={() => setCartOpen(false)} className="rounded-full p-2 hover:bg-muted"><X className="h-5 w-5" /></button></div><div className="max-h-[48dvh] space-y-3 overflow-y-auto">{cart.map((line) => <div key={line.product.id} className="flex gap-3 rounded-2xl border border-border/60 p-3"><div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">{line.product.image_url && <img src={line.product.image_url} alt="" className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{line.product.name}</p><p className="mt-1 text-xs text-muted-foreground">{formatRupiah(line.product.price)} × {line.quantity}</p><div className="mt-2 flex items-center gap-2"><button type="button" onClick={() => updateQuantity(line.product, line.quantity - 1)} className="rounded-lg border border-border p-1"><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center text-xs font-bold">{line.quantity}</span><button type="button" onClick={() => updateQuantity(line.product, line.quantity + 1)} disabled={line.quantity >= line.product.stock} className="rounded-lg border border-border p-1 disabled:opacity-40"><Plus className="h-3.5 w-3.5" /></button><button type="button" onClick={() => updateQuantity(line.product, 0)} className="ml-auto text-xs text-destructive">Hapus</button></div></div><p className="text-sm font-bold">{formatRupiah(line.product.price * line.quantity)}</p></div>)}</div><div className="mt-5 border-t border-border pt-4"><div className="flex items-center justify-between"><span className="text-sm text-muted-foreground">Subtotal</span><span className="text-xl font-bold">{formatRupiah(subtotal)}</span></div><Button className="mt-4 h-12 w-full rounded-xl" disabled={!cart.length} onClick={() => setCheckoutOpen(true)}>Lanjut Checkout <ArrowRight className="ml-2 h-4 w-4" /></Button></div></div></div>}
+
+      {checkoutOpen && <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => !checkoutLoading && setCheckoutOpen(false)}><div className="w-full max-w-md rounded-t-3xl bg-background p-5 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}><div className="flex items-center justify-between"><h2 className="font-display text-xl font-bold">Konfirmasi Pesanan</h2><button type="button" onClick={() => setCheckoutOpen(false)} disabled={checkoutLoading} className="rounded-full p-2 hover:bg-muted"><X className="h-5 w-5" /></button></div><div className="mt-4 rounded-2xl bg-muted/60 p-4"><div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Total produk</span><span>{itemCount} item</span></div><div className="mt-2 flex items-center justify-between"><span className="font-semibold">Total pembayaran</span><span className="text-xl font-bold text-accent">{formatRupiah(subtotal)}</span></div></div><div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Setelah checkout, pesanan berstatus <strong>Menunggu Konfirmasi Pembayaran</strong>. Anda akan melihat instruksi pembayaran dan tombol WhatsApp Cashier.</div><Button className="mt-5 h-12 w-full rounded-xl" onClick={checkout} disabled={checkoutLoading}>{checkoutLoading ? "Membuat pesanan..." : "Buat Pesanan"}</Button></div></div>}
+    </div>
+  );
+}

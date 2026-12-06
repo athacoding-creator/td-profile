@@ -29,6 +29,6 @@ describe("admin role access", () => {
   it("sends Staff to Scan and Admin to the dashboard", () => {
     expect(getAdminEntryPath(["staff"])).toBe("/admin/scan");
     expect(getAdminEntryPath(["admin"])).toBe("/admin/dashboard");
-    expect(getAdminEntryPath(["cashier"])).toBe("/");
+    expect(getAdminEntryPath(["cashier"])).toBe("/admin/shop");
   });
 });

@@ -23,6 +23,9 @@ const ScanLanding = lazy(() => import("./pages/ScanLanding"));
 const Poin = lazy(() => import("./pages/Poin"));
 const Riwayat = lazy(() => import("./pages/Riwayat"));
 const Events = lazy(() => import("./pages/Events"));
+const Shop = lazy(() => import("./pages/Shop"));
+const ShopOrders = lazy(() => import("./pages/ShopOrders"));
+const ShopOrderDetail = lazy(() => import("./pages/ShopOrderDetail"));
 const Profil = lazy(() => import("./pages/Profil"));
 const AttendanceQR = lazy(() => import("./pages/AttendanceQR"));
 const DownloadApp = lazy(() => import("./pages/DownloadApp"));
@@ -45,6 +48,9 @@ const AdminDonations = lazy(() => import("./pages/admin/Donations"));
 const AdminQrisManager = lazy(() => import("./pages/admin/QrisManager"));
 const AdminScan = lazy(() => import("./pages/admin/Scan"));
 const AdminPasswordResets = lazy(() => import("./pages/admin/PasswordResets"));
+const AdminShopDashboard = lazy(() => import("./pages/admin/ShopDashboard"));
+const AdminShopProducts = lazy(() => import("./pages/admin/ShopProducts"));
+const AdminShopSettings = lazy(() => import("./pages/admin/ShopSettings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -101,11 +107,14 @@ const App = () => (
                   <Route path="/poin" element={<RequireAuth><Poin /></RequireAuth>} />
                   <Route path="/riwayat" element={<RequireAuth><Riwayat /></RequireAuth>} />
                   <Route path="/event" element={<Events />} />
-                  <Route path="/kelas" element={<Events classOnly />} />
+                  <Route path="/kelas" element={<Navigate to="/event" replace />} />
+                  <Route path="/shop" element={<Shop />} />
+                  <Route path="/shop/orders" element={<RequireAuth><ShopOrders /></RequireAuth>} />
+                  <Route path="/shop/orders/:id" element={<RequireAuth><ShopOrderDetail /></RequireAuth>} />
                   <Route path="/profil" element={<RequireAuth><Profil /></RequireAuth>} />
                   <Route path="/profil/qr" element={<RequireAuth><AttendanceQR /></RequireAuth>} />
                   <Route path="/profil/download" element={<DownloadApp />} />
-                  <Route path="/admin" element={<RequireAuth allowedRoles={["admin", "staff"]}><AdminLayout /></RequireAuth>}>
+                  <Route path="/admin" element={<RequireAuth allowedRoles={["admin", "staff", "cashier"]}><AdminLayout /></RequireAuth>}>
                     <Route index element={<Navigate to="dashboard" replace />} />
                     <Route path="dashboard" element={<AdminDashboard />} />
                     <Route path="event" element={<AdminEvents />} />
@@ -122,6 +131,9 @@ const App = () => (
                     <Route path="merchandise" element={<AdminMerchandise />} />
                     <Route path="scan" element={<AdminScan />} />
                     <Route path="reset-password" element={<AdminPasswordResets />} />
+                    <Route path="shop" element={<AdminShopDashboard />} />
+                    <Route path="shop/products" element={<AdminShopProducts />} />
+                    <Route path="shop/settings" element={<AdminShopSettings />} />
                     <Route path="pengaturan" element={<AdminSettings />} />
                   </Route>
                   <Route path="*" element={<NotFound />} />

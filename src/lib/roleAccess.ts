@@ -17,13 +17,20 @@ export const STAFF_ADMIN_PATHS = [
   "/admin/penukaran",
 ] as const;
 
+export const CASHIER_ADMIN_PATHS = [
+  "/admin",
+  "/admin/shop",
+] as const;
+
 export function canAccessAdminPath(roles: readonly string[], pathname: string): boolean {
   if (roles.includes("admin")) return true;
+  if (roles.includes("cashier")) return CASHIER_ADMIN_PATHS.includes(pathname as (typeof CASHIER_ADMIN_PATHS)[number]);
   return roles.includes("staff") && STAFF_ADMIN_PATHS.some((path) => pathname === path);
 }
 
 export function getAdminEntryPath(roles: readonly string[]): string {
   if (roles.includes("admin")) return "/admin/dashboard";
+  if (roles.includes("cashier")) return "/admin/shop";
   if (roles.includes("staff")) return "/admin/scan";
   return "/";
 }
