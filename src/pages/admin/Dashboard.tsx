@@ -18,6 +18,14 @@ const groups = [
     ],
   },
   {
+    title: "Shop",
+    items: [
+      { to: "/admin/shop", icon: ShoppingBag, title: "Shop", desc: "Kelola pesanan, pembayaran, dan proses pengambilan" },
+      { to: "/admin/shop/products", icon: Tags, title: "Produk Shop", desc: "Kelola katalog, kategori, foto, harga, dan stok" },
+      { to: "/admin/shop/settings", icon: SettingsIcon, title: "Pengaturan Shop", desc: "Atur kontak Cashier dan metode pembayaran" },
+    ],
+  },
+  {
     title: "Peserta & Aktivitas",
     items: [
       { to: "/admin/pendaftar", icon: Users, title: "Pendaftar", desc: "Persiapan lokasi (jumlah daftar)" },
