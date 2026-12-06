@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { canAccessAdminPath, getAdminEntryPath } from "./roleAccess";
+import { canAccessAdminPath, getAdminEntryPath, MANAGED_ROLES } from "./roleAccess";
 
 describe("admin role access", () => {
+  it("offers only Admin, Staff, Cashier, and User as assignable roles", () => {
+    expect(MANAGED_ROLES).toEqual(["admin", "staff", "cashier", "user"]);
+  });
+
   it("allows Staff to open exactly the four permitted admin tools", () => {
     expect(canAccessAdminPath(["staff"], "/admin/scan")).toBe(true);
     expect(canAccessAdminPath(["staff"], "/admin/reset-password")).toBe(true);

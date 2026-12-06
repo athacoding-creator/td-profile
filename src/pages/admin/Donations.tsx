@@ -225,10 +225,10 @@ function DonationTableRow({ registration, event, onChanged }: { registration: an
     setUpdating(true);
     try {
       // Update status terlebih dahulu agar user bisa segera akses QR
-      const { error } = await supabase
-        .from("registrations")
-        .update({ payment_status: status })
-        .eq("id", registration.id);
+      const { error } = await supabase.rpc("staff_update_payment", {
+        _registration_id: registration.id,
+        _status: status,
+      });
         
       if (error) {
         toast.error(error.message);
@@ -237,13 +237,21 @@ function DonationTableRow({ registration, event, onChanged }: { registration: an
 
       // Hapus bukti dari storage SETELAH status berhasil diupdate (opsional, tapi bagus untuk hemat storage)
       const path = extractStoragePath(registration.payment_proof_url);
-      if (path && status === "approved") {
-        await supabase.storage.from("payment_proofs").remove([path]);
-        // Update URL menjadi null setelah dihapus dari storage
-        await supabase.from("registrations").update({ payment_proof_url: null }).eq("id", registration.id);
+      let proofCleanupFailed = false;
+      if (path) {
+        const { error: removeError } = await supabase.storage.from("payment_proofs").remove([path]);
+        if (removeError) {
+          proofCleanupFailed = true;
+        } else {
+          const { error: clearError } = await supabase.rpc("staff_clear_payment_proof", {
+            _registration_id: registration.id,
+          });
+          proofCleanupFailed = Boolean(clearError);
+        }
       }
 
       toast.success(status === "approved" ? "Pembayaran disetujui" : "Pembayaran ditolak");
+      if (proofCleanupFailed) toast.error("Status tersimpan, tetapi bukti pembayaran belum berhasil dihapus.");
       notifyUserWA(registration, event, status);
       await onChanged();
     } finally {
@@ -333,10 +341,10 @@ function DonationMobileCard({ registration, event, onChanged }: { registration: 
   const update = async (status: string) => {
     setUpdating(true);
     try {
-      const { error } = await supabase
-        .from("registrations")
-        .update({ payment_status: status })
-        .eq("id", registration.id);
+      const { error } = await supabase.rpc("staff_update_payment", {
+        _registration_id: registration.id,
+        _status: status,
+      });
         
       if (error) {
         toast.error(error.message);
@@ -344,12 +352,21 @@ function DonationMobileCard({ registration, event, onChanged }: { registration: 
       }
 
       const path = extractStoragePath(registration.payment_proof_url);
-      if (path && status === "approved") {
-        await supabase.storage.from("payment_proofs").remove([path]);
-        await supabase.from("registrations").update({ payment_proof_url: null }).eq("id", registration.id);
+      let proofCleanupFailed = false;
+      if (path) {
+        const { error: removeError } = await supabase.storage.from("payment_proofs").remove([path]);
+        if (removeError) {
+          proofCleanupFailed = true;
+        } else {
+          const { error: clearError } = await supabase.rpc("staff_clear_payment_proof", {
+            _registration_id: registration.id,
+          });
+          proofCleanupFailed = Boolean(clearError);
+        }
       }
 
       toast.success(status === "approved" ? "Pembayaran disetujui" : "Pembayaran ditolak");
+      if (proofCleanupFailed) toast.error("Status tersimpan, tetapi bukti pembayaran belum berhasil dihapus.");
       notifyUserWA(registration, event, status);
       await onChanged();
     } finally {

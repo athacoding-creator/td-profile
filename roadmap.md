@@ -6,4 +6,4 @@
 - [x] Filter event: satu tombol filter di ujung kanan kolom cari (sheet dari bawah), hapus dropdown program/bulan di bawah search — utamakan mobile
 - [x] Perbaiki daftar Kelas agar semua kajian berkurikulum dan filter programnya tampil benar.
  - [x] CRUD tipe event di admin; metode pembayaran per tipe menjadi nilai awal dan admin dapat memilih gratis, infaq, atau wajib bayar pada tiap event.
-- [ ] Tambah role Admin, Staff, Cashier, dan User dengan pembatasan akses yang ditegakkan di aplikasi dan Supabase.
+- [x] Tambah role Admin, Staff, Cashier, dan User dengan pembatasan akses yang ditegakkan di aplikasi dan Supabase.

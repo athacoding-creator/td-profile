@@ -7,7 +7,7 @@ import { Section } from "./components";
 import { formatPhoneDisplay } from "@/lib/phone";
 
 export default function RedemptionsPage() {
-  const { redemptions } = useAdmin();
+  const { redemptions, reloadRedemptions } = useAdmin();
   return (
     <>
       <div>
@@ -17,18 +17,22 @@ export default function RedemptionsPage() {
       <Section title="Daftar Penukaran">
         {redemptions.length === 0 && <p className="text-sm text-muted-foreground">Belum ada penukaran.</p>}
         <div className="space-y-2">
-          {redemptions.map((r) => <RedemptionRow key={r.id} r={r} />)}
+          {redemptions.map((r) => <RedemptionRow key={r.id} r={r} onChanged={reloadRedemptions} />)}
         </div>
       </Section>
     </>
   );
 }
 
-function RedemptionRow({ r }: { r: any }) {
+function RedemptionRow({ r, onChanged }: { r: any; onChanged: () => Promise<void> }) {
   const update = async (status: string) => {
-    const { error } = await supabase.from("redemptions").update({ status }).eq("id", r.id);
+    const { error } = await supabase.rpc("staff_update_redemption", {
+      _redemption_id: r.id,
+      _status: status,
+    });
     if (error) return toast.error(error.message);
     toast.success("Status diperbarui");
+    await onChanged();
   };
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 p-3 text-sm">

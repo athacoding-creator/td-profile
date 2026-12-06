@@ -50,50 +50,22 @@ export default function ScanPage() {
 
     const time = new Date().toLocaleTimeString("id-ID");
 
-    // Ambil nama user utk feedback
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", userId)
-      .maybeSingle();
-    const name = prof?.full_name || "Jamaah";
-
-    // Wajib sudah terdaftar di event
-    const { data: reg } = await supabase
-      .from("registrations")
-      .select("id, payment_status")
-      .eq("event_id", ev.id)
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (!reg) {
-      const msg = `${name} belum mendaftar event ini`;
-      toast.error(msg);
-      pushHistory({ time, status: "error", name, message: "Belum daftar — scan ditolak" });
-      return;
-    }
-
-    if ((ev as any).registration_type === "paid" && reg.payment_status !== "approved") {
-      const msg = `Pembayaran ${name} belum diverifikasi`;
-      toast.error(msg);
-      pushHistory({ time, status: "error", name, message: "Pembayaran belum diverifikasi" });
-      return;
-    }
-
-    const { error } = await supabase
-      .from("attendance")
-      .insert({ event_id: ev.id, user_id: userId });
+    const { data: participantName, error } = await supabase.rpc("staff_record_attendance", {
+      _event_id: ev.id,
+      _user_id: userId,
+    });
 
     if (error) {
-      if (error.code === "23505") {
-        toast.info(`${name} sudah absen`);
-        pushHistory({ time, status: "dup", name, message: "Sudah absen sebelumnya" });
+      if (error.code === "23505" || /duplicate key|already exists/i.test(error.message)) {
+        toast.info("Peserta sudah absen");
+        pushHistory({ time, status: "dup", message: "Sudah absen sebelumnya" });
       } else {
         toast.error(error.message);
-        pushHistory({ time, status: "error", name, message: error.message });
+        pushHistory({ time, status: "error", message: error.message });
       }
       return;
     }
+    const name = participantName || "Jamaah";
     toast.success(`✅ ${name} hadir (+${ev.points_reward} pts)`);
     pushHistory({ time, status: "ok", name, message: `+${ev.points_reward} poin` });
   };

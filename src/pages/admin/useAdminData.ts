@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 export type Settings = { profile_complete_bonus: number; default_attendance_points: number };
 
@@ -16,10 +17,12 @@ export type AdminData = {
   reloadEvents: () => Promise<void>;
   reloadPrograms: () => Promise<void>;
   reloadRegistrations: () => Promise<void>;
+  reloadRedemptions: () => Promise<void>;
   reloadProfiles: () => Promise<void>;
 };
 
 export function useAdminData(): AdminData {
+  const { isAdmin } = useAuth();
   const [events, setEvents] = useState<any[]>([]);
   const [programs, setPrograms] = useState<any[]>([]);
   const [settings, setSettings] = useState<Settings>({ profile_complete_bonus: 50, default_attendance_points: 10 });
@@ -30,6 +33,17 @@ export function useAdminData(): AdminData {
   const [onlineCount, setOnlineCount] = useState(0);
 
   const loadEvents = async () => {
+    if (!isAdmin) {
+      const { data, error } = await supabase
+        .from("events")
+        .select("id,title,status,starts_at,ends_at,points_reward,is_recurring,recurring_until,registration_type")
+        .eq("status", "active")
+        .order("starts_at", { ascending: false });
+      if (error) console.error("loadStaffEvents", error);
+      setEvents(data ?? []);
+      return;
+    }
+
     const { data, error } = await supabase
       .from("events")
       .select("id,title,description,venue,city,starts_at,ends_at,status,gender,event_type,poster_url,group_link,registration_link,points_reward,program_id,created_by,created_at,updated_at,success_message,is_pinned,allow_group_registration,is_recurring,recurring_days,recurring_start_time,recurring_end_time,recurring_until,registration_type,price,min_infaq,max_infaq,max_participants,payment_category_id,qris_method_id,speaker,is_online,youtube_url,episode_count,episode_youtube_urls,google_pixel_id, programs(id, name, code)")
@@ -40,12 +54,14 @@ export function useAdminData(): AdminData {
     setEvents(data ?? []);
   };
   const loadPrograms = async () => {
+    if (!isAdmin) return;
     const { data } = await supabase.from("programs")
       .select("id,name,code,description,gender_restriction,category,created_at,updated_at")
       .order("name");
     setPrograms(data ?? []);
   };
   const loadSettings = async () => {
+    if (!isAdmin) return;
     const { data } = await supabase.from("app_settings").select("*");
     if (data) {
       const s: any = { profile_complete_bonus: 50, default_attendance_points: 10 };
@@ -59,6 +75,21 @@ export function useAdminData(): AdminData {
    * Uses pagination internally to fetch all data efficiently
    */
   const loadRedemptions = async () => {
+    if (!isAdmin) {
+      const { data, error } = await supabase.rpc("staff_get_redemption_queue");
+      if (error) {
+        console.error("loadStaffRedemptions error:", error);
+        setRedemptions([]);
+        return;
+      }
+      setRedemptions((data ?? []).map((row) => ({
+        ...row,
+        rewards: { name: row.reward_name },
+        profiles: { full_name: row.profile_full_name, phone: row.profile_phone },
+      })));
+      return;
+    }
+
     let allData: any[] = [];
     let page = 0;
     const pageSize = 500;
@@ -95,6 +126,20 @@ export function useAdminData(): AdminData {
    * Uses pagination internally to fetch all data efficiently
    */
   const loadRegistrations = async () => {
+    if (!isAdmin) {
+      const { data, error } = await supabase.rpc("staff_get_payment_queue");
+      if (error) {
+        console.error("loadStaffPayments error:", error);
+        setRegistrations([]);
+        return;
+      }
+      setRegistrations((data ?? []).map((row) => ({
+        ...row,
+        profiles: { full_name: row.profile_full_name, phone: row.profile_phone },
+      })));
+      return;
+    }
+
     let allData: any[] = [];
     let page = 0;
     const pageSize = 500;
@@ -131,6 +176,7 @@ export function useAdminData(): AdminData {
    * Uses pagination internally to fetch all data efficiently
    */
   const loadAttendance = async () => {
+    if (!isAdmin) return;
     let allData: any[] = [];
     let page = 0;
     const pageSize = 500;
@@ -163,6 +209,7 @@ export function useAdminData(): AdminData {
   };
 
   const loadProfiles = async () => {
+    if (!isAdmin) return;
     const { data, error } = await supabase
       .from("profiles")
       .select("id, full_name, points")
@@ -172,13 +219,33 @@ export function useAdminData(): AdminData {
   };
 
   const reloadAll = async () => {
+    if (!isAdmin) {
+      await Promise.all([loadEvents(), loadRedemptions(), loadRegistrations()]);
+      return;
+    }
     await Promise.all([loadEvents(), loadPrograms(), loadSettings(), loadRedemptions(), loadRegistrations(), loadAttendance(), loadProfiles()]);
   };
 
   useEffect(() => {
-    reloadAll();
+    void reloadAll();
+
+    if (!isAdmin) {
+      const channel = supabase
+        .channel(`staff-admin-events-${Math.random().toString(36).slice(2)}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "events" }, loadEvents)
+        .subscribe();
+      const onVisibilityChange = () => {
+        if (document.visibilityState === "visible") void reloadAll();
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      return () => {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        supabase.removeChannel(channel);
+      };
+    }
+
     const ch = supabase
-      .channel("admin-realtime")
+      .channel(`admin-realtime-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "app_settings" }, loadSettings)
       .on("postgres_changes", { event: "*", schema: "public", table: "events" }, loadEvents)
       .on("postgres_changes", { event: "*", schema: "public", table: "programs" }, loadPrograms)
@@ -197,7 +264,7 @@ export function useAdminData(): AdminData {
       if (status === "SUBSCRIBED") await presence.track({ at: Date.now() });
     });
 
-    const onVis = () => { if (document.visibilityState === "visible") reloadAll(); };
+    const onVis = () => { if (document.visibilityState === "visible") void reloadAll(); };
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
@@ -205,7 +272,7 @@ export function useAdminData(): AdminData {
       supabase.removeChannel(ch);
       supabase.removeChannel(presence);
     };
-  }, []);
+  }, [isAdmin]);
 
-  return { events, programs, settings, setSettings, redemptions, registrations, attendance, profiles, onlineCount, reloadEvents: loadEvents, reloadPrograms: loadPrograms, reloadRegistrations: loadRegistrations, reloadProfiles: loadProfiles };
+  return { events, programs, settings, setSettings, redemptions, registrations, attendance, profiles, onlineCount, reloadEvents: loadEvents, reloadPrograms: loadPrograms, reloadRegistrations: loadRegistrations, reloadRedemptions: loadRedemptions, reloadProfiles: loadProfiles };
 }

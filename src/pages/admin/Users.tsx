@@ -5,16 +5,24 @@ import type { Database } from "@/integrations/supabase/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Section } from "./components";
-import { MessageCircle, Search, User as UserIcon, ShieldCheck, ShieldOff, Download } from "lucide-react";
+import { MessageCircle, Search, User as UserIcon, Download } from "lucide-react";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { MANAGED_ROLES, ManagedRole, ROLE_LABELS } from "@/lib/roleAccess";
 import * as XLSX from "xlsx";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -36,7 +44,8 @@ const buildSearchFilter = (value: string) => {
 
 export default function UsersPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [adminIds, setAdminIds] = useState<Set<string>>(new Set());
+  const [userRoles, setUserRoles] = useState<Map<string, string>>(new Map());
+  const [updatingRoleIds, setUpdatingRoleIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selected, setSelected] = useState<Profile | null>(null);
@@ -68,10 +77,7 @@ export default function UsersPage() {
     if (from) profilesQuery = profilesQuery.gte("created_at", from);
     if (to) profilesQuery = profilesQuery.lte("created_at", `${to}T23:59:59`);
 
-    const [{ data, count, error }, { data: roles }] = await Promise.all([
-      profilesQuery,
-      supabase.from("user_roles").select("user_id, role").eq("role", "admin"),
-    ]);
+    const { data, count, error } = await profilesQuery;
 
     if (error) {
       toast.error(error.message || "Gagal memuat akun");
@@ -79,9 +85,28 @@ export default function UsersPage() {
       return;
     }
 
+    const userIds = (data ?? []).map((profile) => profile.id);
+    const { data: roles, error: roleError } = userIds.length
+      ? await supabase
+          .from("user_roles")
+          .select("user_id, role, created_at")
+          .in("user_id", userIds)
+          .order("created_at", { ascending: false })
+      : { data: [], error: null };
+
+    if (roleError) {
+      toast.error(roleError.message || "Gagal memuat role akun");
+      setLoading(false);
+      return;
+    }
+
     setTotalCount(typeof count === "number" ? count : 0);
     setProfiles(data ?? []);
-    setAdminIds(new Set((roles ?? []).map((r) => r.user_id)));
+    const rolesByUser = new Map<string, string>();
+    for (const roleRow of roles ?? []) {
+      if (!rolesByUser.has(roleRow.user_id)) rolesByUser.set(roleRow.user_id, roleRow.role);
+    }
+    setUserRoles(rolesByUser);
     setLoading(false);
   }, []);
 
@@ -102,22 +127,32 @@ export default function UsersPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const toggleAdmin = async (uid: string, makeAdmin: boolean) => {
-    if (uid === me?.id && !makeAdmin) {
-      toast.error("Tidak bisa mencabut admin dari akun sendiri");
+  const changeUserRole = async (uid: string, nextRole: ManagedRole) => {
+    const currentRole = userRoles.get(uid) ?? "user";
+    if (uid === me?.id && currentRole === "admin" && nextRole !== "admin") {
+      toast.error("Tidak bisa mencabut Admin dari akun sendiri");
       return;
     }
-    if (makeAdmin) {
-      const { error } = await supabase.from("user_roles").insert({ user_id: uid, role: "admin" });
-      if (error && !/duplicate/i.test(error.message)) return toast.error(error.message);
-      toast.success("Sekarang menjadi admin");
-    } else {
-      if (!(await confirmDelete({ title: "Cabut akses admin?", description: "Akses admin user ini akan dicabut.", confirmLabel: "Ya, cabut admin" }))) return;
-      const { error } = await supabase.from("user_roles").delete().eq("user_id", uid).eq("role", "admin");
-      if (error) return toast.error(error.message);
-      toast.success("Admin dicabut");
+
+    setUpdatingRoleIds((previous) => new Set(previous).add(uid));
+    try {
+      const { error } = await supabase.rpc("admin_set_user_role", {
+        _user_id: uid,
+        _role: nextRole,
+      });
+      if (error) {
+        toast.error(error.message || "Gagal mengubah role");
+        return;
+      }
+      toast.success(`Role ${ROLE_LABELS[nextRole]} berhasil diperbarui`);
+      await loadUsers(currentPage, debouncedQuery, dateFrom, dateTo);
+    } finally {
+      setUpdatingRoleIds((previous) => {
+        const next = new Set(previous);
+        next.delete(uid);
+        return next;
+      });
     }
-    loadUsers(currentPage, debouncedQuery, dateFrom, dateTo);
   };
 
   const downloadXLSX = async () => {
@@ -262,15 +297,28 @@ export default function UsersPage() {
                     </span>
                   </td>
                   <td>
-                    {adminIds.has(p.id) ? (
-                      <Button size="sm" variant="outline" onClick={() => toggleAdmin(p.id, false)} className="h-7 gap-1 text-xs">
-                        <ShieldCheck className="h-3.5 w-3.5 text-accent" /> Admin
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="outline" onClick={() => toggleAdmin(p.id, true)} className="h-7 gap-1 text-xs">
-                        <ShieldOff className="h-3.5 w-3.5 text-muted-foreground" /> User
-                      </Button>
-                    )}
+                    {(() => {
+                      const currentRole = userRoles.get(p.id) ?? "user";
+                      return (
+                        <Select
+                          value={currentRole}
+                          onValueChange={(value) => changeUserRole(p.id, value as ManagedRole)}
+                          disabled={updatingRoleIds.has(p.id) || (p.id === me?.id && currentRole === "admin")}
+                        >
+                          <SelectTrigger className="h-8 w-[132px]">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {currentRole === "moderator" && (
+                              <SelectItem value="moderator" disabled>Moderator lama</SelectItem>
+                            )}
+                            {MANAGED_ROLES.map((role) => (
+                              <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      );
+                    })()}
                   </td>
                   <td>
                     <Button size="sm" variant="outline" onClick={() => setSelected(p)}>Detail</Button>
@@ -302,15 +350,28 @@ export default function UsersPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                {adminIds.has(p.id) ? (
-                  <div className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full bg-accent/15 text-accent">
-                    <ShieldCheck className="h-3 w-3" /> Admin
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full bg-muted text-muted-foreground">
-                    <ShieldOff className="h-3 w-3" /> User
-                  </div>
-                )}
+                {(() => {
+                  const currentRole = userRoles.get(p.id) ?? "user";
+                  return (
+                    <Select
+                      value={currentRole}
+                      onValueChange={(value) => changeUserRole(p.id, value as ManagedRole)}
+                      disabled={updatingRoleIds.has(p.id) || (p.id === me?.id && currentRole === "admin")}
+                    >
+                      <SelectTrigger className="h-8 w-[132px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {currentRole === "moderator" && (
+                          <SelectItem value="moderator" disabled>Moderator lama</SelectItem>
+                        )}
+                        {MANAGED_ROLES.map((role) => (
+                          <SelectItem key={role} value={role}>{ROLE_LABELS[role]}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  );
+                })()}
               </div>
               <Button size="sm" variant="outline" onClick={() => setSelected(p)} className="w-full h-8 text-[11px]">Detail</Button>
             </div>

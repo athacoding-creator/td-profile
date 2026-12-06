@@ -1,5 +1,5 @@
 // Admin-triggered password reset.
-// Requires an authenticated admin. Generates a new random password for the
+// Requires an authenticated admin or staff member. Generates a new random password for the
 // target phone, stores the message in `password_resets`, optionally sends it
 // via the WhatsApp gateway, and returns the new password so the admin can
 // copy it / forward it manually via WhatsApp.
@@ -86,10 +86,10 @@ Deno.serve(async (req) => {
       .from("user_roles")
       .select("role")
       .eq("user_id", callerUser.id)
-      .eq("role", "admin")
+      .in("role", ["admin", "staff"])
       .maybeSingle();
     if (!roleRow) {
-      return new Response(JSON.stringify({ error: "Hanya admin yang bisa mereset password" }), {
+      return new Response(JSON.stringify({ error: "Hanya Admin atau Staff yang bisa mereset password" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
