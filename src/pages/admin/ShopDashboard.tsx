@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase Shop types are generated after migration deployment. */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, Filter, MessageCircle, Package, RefreshCw, Search, ShoppingBag, Truck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelledWhatsappMessage, formatRupiah, ORDER_STATUS_META, readyWhatsappMessage, safeDate, ShopOrder, ShopOrderItem, ShopOrderStatus, buildWhatsappUrl } from "@/lib/shop";
 import { Section, StatCard } from "./components";
+import { useAuth } from "@/hooks/useAuth";
 
 const db = supabase as any;
 
@@ -15,6 +16,7 @@ type AdminOrder = ShopOrder & { items: ShopOrderItem[] };
 const statusOrder: Array<"all" | ShopOrderStatus> = ["all", "awaiting_payment", "processing", "ready_for_pickup", "cancelled"];
 
 export default function ShopDashboard() {
+  const { isCashier } = useAuth();
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [filter, setFilter] = useState<"all" | ShopOrderStatus>("all");
   const [query, setQuery] = useState("");
@@ -23,6 +25,17 @@ export default function ShopDashboard() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [newOrderCount, setNewOrderCount] = useState(0);
+  const notificationAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const playNewOrderSound = useCallback(() => {
+    if (!isCashier) return;
+    const audio = notificationAudioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      // Browser autoplay policy may require one interaction before sound can play.
+    });
+  }, [isCashier]);
 
   const load = async () => {
     setLoading(true);
@@ -54,13 +67,14 @@ export default function ShopDashboard() {
     const channel = db.channel("shop-admin-orders")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "shop_orders" }, (payload: any) => {
         setNewOrderCount((value) => value + 1);
+        playNewOrderSound();
         toast.success(`Pesanan baru masuk: #${String(payload.new?.order_code ?? "Shop")}`);
         void load();
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "shop_orders" }, () => { void load(); })
       .subscribe();
     return () => { void db.removeChannel(channel); };
-  }, []);
+  }, [isCashier, playNewOrderSound]);
 
   const scopedOrders = useMemo(() => {
     const now = Date.now();
@@ -118,6 +132,7 @@ export default function ShopDashboard() {
   };
 
   return <div className="w-full space-y-6">
+    <audio ref={notificationAudioRef} src="/sounds/shop-new-order.mp3" preload="auto" aria-hidden="true" />
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Shop Operations</p><h1 className="font-display text-3xl font-bold">Dashboard Pesanan</h1><p className="text-sm text-muted-foreground">Kelola pembayaran dan persiapan pesanan tanpa refresh manual.</p></div><div className="flex items-center gap-2"><Button variant="outline" onClick={() => { setNewOrderCount(0); void load(); }} className="gap-2"><RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Refresh</Button>{newOrderCount > 0 && <span className="rounded-full bg-accent px-3 py-2 text-xs font-bold text-accent-foreground">{newOrderCount} baru</span>}</div></div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5"><StatCard label="PESANAN BARU" value={count("awaiting_payment")} accent /><StatCard label="MENUNGGU BAYAR" value={count("awaiting_payment")} /><StatCard label="DIPROSES" value={count("processing")} /><StatCard label="SIAP DIAMBIL" value={count("ready_for_pickup")} /><StatCard label="DIBATALKAN" value={count("cancelled")} /></div>
     <Section title="Ringkasan Transaksi"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs text-muted-foreground">Periode terpilih</p><p className="text-2xl font-bold text-accent">{formatRupiah(revenue)}</p><p className="text-xs text-muted-foreground">Dari {summaryOrders.length} pesanan, tidak termasuk pesanan dibatalkan.</p></div><select value={period} onChange={(event) => setPeriod(event.target.value as typeof period)} className="h-10 rounded-xl border border-input bg-background px-3 text-sm"><option value="all">Semua waktu</option><option value="today">Hari ini</option><option value="7days">7 hari terakhir</option><option value="30days">30 hari terakhir</option></select></div></Section>

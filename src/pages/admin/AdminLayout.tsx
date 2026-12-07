@@ -53,7 +53,7 @@ export default function AdminLayout() {
   const visibleNavItems = isAdmin
     ? [...navItems, ...adminShopItems]
     : roles.includes("cashier")
-      ? navItems.filter(({ to }) => to === "/admin/shop")
+      ? [...navItems.filter(({ to }) => to === "/admin/shop"), ...adminShopItems]
       : navItems.filter(({ to }) => STAFF_ADMIN_PATHS.includes(to as (typeof STAFF_ADMIN_PATHS)[number]));
 
   return (

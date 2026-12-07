@@ -20,6 +20,8 @@ export const STAFF_ADMIN_PATHS = [
 export const CASHIER_ADMIN_PATHS = [
   "/admin",
   "/admin/shop",
+  "/admin/shop/products",
+  "/admin/shop/settings",
 ] as const;
 
 export function canAccessAdminPath(roles: readonly string[], pathname: string): boolean {

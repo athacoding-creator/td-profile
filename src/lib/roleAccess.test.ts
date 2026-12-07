@@ -26,6 +26,14 @@ describe("admin role access", () => {
     expect(canAccessAdminPath(["cashier"], "/admin/merchandise")).toBe(false);
   });
 
+  it("allows Cashier to access all Shop management pages only", () => {
+    expect(canAccessAdminPath(["cashier"], "/admin/shop")).toBe(true);
+    expect(canAccessAdminPath(["cashier"], "/admin/shop/products")).toBe(true);
+    expect(canAccessAdminPath(["cashier"], "/admin/shop/settings")).toBe(true);
+    expect(canAccessAdminPath(["cashier"], "/admin/shop/products/edit")).toBe(false);
+    expect(canAccessAdminPath(["cashier"], "/admin/akun")).toBe(false);
+  });
+
   it("sends Staff to Scan and Admin to the dashboard", () => {
     expect(getAdminEntryPath(["staff"])).toBe("/admin/scan");
     expect(getAdminEntryPath(["admin"])).toBe("/admin/dashboard");
