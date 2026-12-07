@@ -443,3 +443,6 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.shop_order_status_history;
   END IF;
 END $$;
+
+-- Ensure PostgREST immediately exposes the newly created Shop tables and RPCs.
+NOTIFY pgrst, 'reload schema';
