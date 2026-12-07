@@ -65,37 +65,15 @@ export type ShopPaymentMethod = {
 };
 
 export const ORDER_STATUS_META: Record<ShopOrderStatus, { label: string; className: string; dot: string }> = {
-  awaiting_payment: {
-    label: "Menunggu Konfirmasi Pembayaran",
-    className: "border-amber-200 bg-amber-50 text-amber-800",
-    dot: "bg-amber-500",
-  },
-  processing: {
-    label: "Diproses",
-    className: "border-blue-200 bg-blue-50 text-blue-800",
-    dot: "bg-blue-500",
-  },
-  ready_for_pickup: {
-    label: "Siap Diambil",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    dot: "bg-emerald-500",
-  },
-  cancelled: {
-    label: "Dibatalkan",
-    className: "border-red-200 bg-red-50 text-red-800",
-    dot: "bg-red-500",
-  },
+  awaiting_payment: { label: "Menunggu Konfirmasi Pembayaran", className: "border-amber-200 bg-amber-50 text-amber-800", dot: "bg-amber-500" },
+  processing: { label: "Diproses", className: "border-blue-200 bg-blue-50 text-blue-800", dot: "bg-blue-500" },
+  ready_for_pickup: { label: "Siap Diambil", className: "border-emerald-200 bg-emerald-50 text-emerald-800", dot: "bg-emerald-500" },
+  cancelled: { label: "Dibatalkan", className: "border-red-200 bg-red-50 text-red-800", dot: "bg-red-500" },
 };
 
-export const ORDER_STATUSES: ShopOrderStatus[] = [
-  "awaiting_payment",
-  "processing",
-  "ready_for_pickup",
-  "cancelled",
-];
+export const ORDER_STATUSES: ShopOrderStatus[] = ["awaiting_payment", "processing", "ready_for_pickup", "cancelled"];
 
-export const formatRupiah = (value: number | string | null | undefined) =>
-  `Rp ${Number(value ?? 0).toLocaleString("id-ID")}`;
+export const formatRupiah = (value: number | string | null | undefined) => `Rp ${Number(value ?? 0).toLocaleString("id-ID")}`;
 
 export const normalizeWhatsapp = (value: string | null | undefined) => {
   const digits = (value ?? "").replace(/\D/g, "");
@@ -108,14 +86,22 @@ export const buildWhatsappUrl = (phone: string | null | undefined, message: stri
   return normalized ? `https://wa.me/${normalized}?text=${encodeURIComponent(message)}` : "";
 };
 
-export const orderWhatsappMessage = (order: Pick<ShopOrder, "order_code" | "customer_name_snapshot" | "total_amount">) =>
-  `Halo Cashier, saya ${order.customer_name_snapshot} sudah melakukan pembayaran untuk pesanan #${order.order_code}. Total ${formatRupiah(order.total_amount)}. Saya mengirimkan bukti pembayaran melalui WhatsApp. Mohon diperiksa. Terima kasih.`;
+export const DEFAULT_SHOP_MESSAGE_TEMPLATES = {
+  payment: "Halo Cashier, saya {nama} sudah melakukan pembayaran untuk pesanan #{id}. Total {total}. Saya mengirimkan bukti pembayaran melalui WhatsApp. Mohon diperiksa. Terima kasih.",
+  ready: "Halo {nama}, pesanan Anda dengan ID #{id} sudah selesai disiapkan dan siap diambil. Terima kasih telah berbelanja di Teras Dakwah.",
+  cancelled: "Halo {nama}, kami ingin menginformasikan bahwa pesanan Anda dengan ID #{id} telah dibatalkan.{alasan} Silakan hubungi kami jika membutuhkan informasi lebih lanjut.",
+} as const;
 
-export const readyWhatsappMessage = (order: Pick<ShopOrder, "order_code" | "customer_name_snapshot">) =>
-  `Halo ${order.customer_name_snapshot}, pesanan Anda dengan ID #${order.order_code} sudah selesai disiapkan dan siap diambil. Terima kasih telah berbelanja di Teras Dakwah.`;
+type MessageOrder = Pick<ShopOrder, "order_code" | "customer_name_snapshot" | "total_amount">;
 
-export const cancelledWhatsappMessage = (order: Pick<ShopOrder, "order_code" | "customer_name_snapshot">, reason?: string | null) =>
-  `Halo ${order.customer_name_snapshot}, kami ingin menginformasikan bahwa pesanan Anda dengan ID #${order.order_code} telah dibatalkan.${reason ? ` Alasan: ${reason}.` : ""} Silakan hubungi kami jika membutuhkan informasi lebih lanjut.`;
+const renderShopMessage = (template: string, order: MessageOrder, reason?: string | null) => template
+  .replaceAll("{nama}", order.customer_name_snapshot)
+  .replaceAll("{id}", order.order_code)
+  .replaceAll("{total}", formatRupiah(order.total_amount))
+  .replaceAll("{alasan}", reason ? ` Alasan: ${reason}.` : "");
 
-export const safeDate = (value: string) =>
-  new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+export const orderWhatsappMessage = (order: MessageOrder, template = DEFAULT_SHOP_MESSAGE_TEMPLATES.payment) => renderShopMessage(template, order);
+export const readyWhatsappMessage = (order: MessageOrder, template = DEFAULT_SHOP_MESSAGE_TEMPLATES.ready) => renderShopMessage(template, order);
+export const cancelledWhatsappMessage = (order: MessageOrder, reason?: string | null, template = DEFAULT_SHOP_MESSAGE_TEMPLATES.cancelled) => renderShopMessage(template, order, reason);
+
+export const safeDate = (value: string) => new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
