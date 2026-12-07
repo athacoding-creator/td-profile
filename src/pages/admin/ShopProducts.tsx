@@ -25,10 +25,13 @@ export default function ShopProducts() {
 
   const load = async () => {
     setLoading(true);
-    const [{ data: categoryData }, { data: productData }] = await Promise.all([
+    const [{ data: categoryData, error: categoryError }, { data: productData, error: productError }] = await Promise.all([
       db.from("shop_product_categories").select("*").order("sort_order").order("name"),
       db.from("shop_products").select("*").order("created_at", { ascending: false }),
     ]);
+    if (categoryError || productError) {
+      toast.error(categoryError?.message ?? productError?.message ?? "Katalog Shop belum tersedia. Terapkan migration Supabase Shop.");
+    }
     setCategories((categoryData ?? []) as ShopCategory[]);
     setProducts((productData ?? []).map((product: any) => ({ ...product, price: Number(product.price), stock: Number(product.stock) })));
     setLoading(false);

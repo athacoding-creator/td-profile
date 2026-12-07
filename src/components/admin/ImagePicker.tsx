@@ -94,7 +94,13 @@ export async function uploadImage(bucket: string, file: File): Promise<string | 
     });
     
   if (error) {
-    toast.error("Gagal upload: " + error.message);
+    if (error.message.toLowerCase().includes("bucket not found")) {
+      toast.error("Bucket gambar Shop belum tersedia. Terapkan migration Supabase Shop terlebih dahulu.");
+    } else if (error.message.toLowerCase().includes("row-level security") || error.message.toLowerCase().includes("not authorized")) {
+      toast.error("Anda belum memiliki izin upload gambar Shop. Pastikan role Cashier/Admin aktif di Supabase.");
+    } else {
+      toast.error("Gagal upload: " + error.message);
+    }
     return null;
   }
   

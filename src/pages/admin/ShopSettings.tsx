@@ -22,10 +22,13 @@ export default function ShopSettings() {
 
   const load = async () => {
     setLoading(true);
-    const [{ data: methodData }, { data: settingData }] = await Promise.all([
+    const [{ data: methodData, error: methodError }, { data: settingData, error: settingError }] = await Promise.all([
       db.from("shop_payment_methods").select("*").order("sort_order").order("created_at"),
       db.from("shop_settings").select("key,value").in("key", ["cashier_whatsapp", "shop_pickup_instructions"]),
     ]);
+    if (methodError || settingError) {
+      toast.error(methodError?.message ?? settingError?.message ?? "Pengaturan Shop belum tersedia. Terapkan migration Supabase Shop.");
+    }
     setMethods((methodData ?? []) as ShopPaymentMethod[]);
     const settings = Object.fromEntries((settingData ?? []).map((item: any) => [item.key, item.value ?? ""]));
     setCashierWhatsapp(settings.cashier_whatsapp ?? "");
