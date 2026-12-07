@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { AppRole } from "@/lib/roleAccess";
@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadExtras = async (uid: string) => {
+  const loadExtras = async (uid: string, isCurrent: () => boolean = () => true) => {
     try {
       const [{ data: prof, error: profError }, { data: userRoles, error: rolesError }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
@@ -58,47 +58,61 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       
       if (profError) console.error("Error loading profile:", profError);
       if (rolesError) console.error("Error loading roles:", rolesError);
+
+      if (!isCurrent()) return;
       
       setProfile(prof as any);
       setRoles((userRoles ?? []).map((r) => r.role as AppRole));
     } catch (err) {
       console.error("Error loading extras:", err);
-      setRoles([]);
+      if (isCurrent()) {
+        setProfile(null);
+        setRoles([]);
+      }
     }
   };
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
+    let mounted = true;
+    let hydrationId = 0;
+
+    const hydrateSession = async (s: Session | null) => {
+      if (!mounted) return;
+      const currentHydrationId = ++hydrationId;
+      const isCurrent = () => mounted && currentHydrationId === hydrationId;
       setSession(s);
       setUser(s?.user ?? null);
-      if (s?.user) {
-        setTimeout(() => loadExtras(s.user.id), 0);
-        if (e === "SIGNED_IN") {
-          setTimeout(() => {
-            supabase.from("login_events").insert({ user_id: s.user.id, user_agent: navigator.userAgent }).then(() => {});
-          }, 0);
-        }
-      } else {
+      setLoading(true);
+
+      if (!s?.user) {
         setProfile(null);
         setRoles([]);
+        if (isCurrent()) setLoading(false);
+        return;
+      }
+
+      await loadExtras(s.user.id, isCurrent);
+      if (isCurrent()) setLoading(false);
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      void hydrateSession(s);
+      if (event === "SIGNED_IN" && s?.user) {
+        void supabase.from("login_events").insert({ user_id: s.user.id, user_agent: navigator.userAgent });
       }
     });
+
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        loadExtras(s.user.id).finally(() => {
-          // Add a small delay to ensure states are propagated
-          setTimeout(() => setLoading(false), 100);
-        });
-      } else {
-        setLoading(false);
-      }
+      void hydrateSession(s);
     }).catch(err => {
       console.error("Session error:", err);
-      setLoading(false);
+      if (mounted) setLoading(false);
     });
-    return () => sub.subscription.unsubscribe();
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const refreshProfile = async () => {

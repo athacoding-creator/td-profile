@@ -22,7 +22,7 @@ export type AdminData = {
 };
 
 export function useAdminData(): AdminData {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isCashier } = useAuth();
   const [events, setEvents] = useState<any[]>([]);
   const [programs, setPrograms] = useState<any[]>([]);
   const [settings, setSettings] = useState<Settings>({ profile_complete_bonus: 50, default_attendance_points: 10 });
@@ -33,6 +33,7 @@ export function useAdminData(): AdminData {
   const [onlineCount, setOnlineCount] = useState(0);
 
   const loadEvents = async () => {
+    if (isCashier) return;
     if (!isAdmin) {
       const { data, error } = await supabase
         .from("events")
@@ -75,6 +76,7 @@ export function useAdminData(): AdminData {
    * Uses pagination internally to fetch all data efficiently
    */
   const loadRedemptions = async () => {
+    if (isCashier) return;
     if (!isAdmin) {
       const { data, error } = await supabase.rpc("staff_get_redemption_queue");
       if (error) {
@@ -126,6 +128,7 @@ export function useAdminData(): AdminData {
    * Uses pagination internally to fetch all data efficiently
    */
   const loadRegistrations = async () => {
+    if (isCashier) return;
     if (!isAdmin) {
       const { data, error } = await supabase.rpc("staff_get_payment_queue");
       if (error) {
@@ -219,6 +222,7 @@ export function useAdminData(): AdminData {
   };
 
   const reloadAll = async () => {
+    if (isCashier) return;
     if (!isAdmin) {
       await Promise.all([loadEvents(), loadRedemptions(), loadRegistrations()]);
       return;
@@ -227,6 +231,7 @@ export function useAdminData(): AdminData {
   };
 
   useEffect(() => {
+    if (isCashier) return;
     void reloadAll();
 
     if (!isAdmin) {
@@ -272,7 +277,7 @@ export function useAdminData(): AdminData {
       supabase.removeChannel(ch);
       supabase.removeChannel(presence);
     };
-  }, [isAdmin]);
+  }, [isAdmin, isCashier]);
 
   return { events, programs, settings, setSettings, redemptions, registrations, attendance, profiles, onlineCount, reloadEvents: loadEvents, reloadPrograms: loadPrograms, reloadRegistrations: loadRegistrations, reloadRedemptions: loadRedemptions, reloadProfiles: loadProfiles };
 }

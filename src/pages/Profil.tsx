@@ -57,7 +57,7 @@ type Wilayah = { id: string; name: string; province_id?: string; regency_id?: st
 type View = "menu" | "edit" | "password";
 
 function ProfilContent() {
-  const { user, profile, refreshProfile, signOut, isAdmin, isStaff } = useAuth();
+  const { user, profile, refreshProfile, signOut, isAdmin, isStaff, isCashier } = useAuth();
   const { theme, setTheme } = useTheme();
   const { t, lang, setLang } = useT();
   const countries = useMemo(() => getCountries(lang), [lang]);
@@ -195,7 +195,7 @@ function ProfilContent() {
     { icon: HeartHandshake, label: "Donasi", href: "https://sedekah.terasdakwah.com" },
     { icon: Award, label: "Poin", to: "/poin" },
     { icon: Download, label: "Download Aplikasi", to: "/profil/download" },
-    ...(isAdmin || isStaff ? [{ icon: Shield, label: isAdmin ? "Admin" : "Staff", to: "/admin" }] : []),
+    ...(isAdmin || isStaff || isCashier ? [{ icon: Shield, label: isAdmin ? "Admin" : isStaff ? "Staff" : "Dashboard Cashier", to: isCashier && !isAdmin ? "/admin/shop" : "/admin" }] : []),
   ];
 
   return (
