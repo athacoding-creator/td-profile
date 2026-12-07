@@ -8,7 +8,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { buildWhatsappUrl, cancelledWhatsappMessage, formatRupiah, ORDER_STATUS_META, orderWhatsappMessage, readyWhatsappMessage, safeDate, ShopOrder, ShopOrderItem, ShopPaymentMethod } from "@/lib/shop";
+import { buildWhatsappUrl, cancelledWhatsappMessage, DEFAULT_SHOP_MESSAGE_TEMPLATES, formatRupiah, ORDER_STATUS_META, orderWhatsappMessage, safeDate, ShopOrder, ShopOrderItem, ShopPaymentMethod } from "@/lib/shop";
 
 const db = supabase as any;
 
@@ -33,7 +33,7 @@ export default function ShopOrderDetail() {
       db.from("shop_orders").select("*").eq("id", id).maybeSingle(),
       db.from("shop_order_items").select("*").eq("order_id", id).order("created_at"),
       db.from("shop_payment_methods").select("*").eq("is_active", true).order("sort_order").order("created_at"),
-      db.from("shop_settings").select("key,value").in("key", ["cashier_whatsapp", "shop_pickup_instructions"]),
+      db.from("shop_settings").select("key,value").in("key", ["cashier_whatsapp", "shop_pickup_instructions", "shop_message_payment", "shop_message_cancelled"]),
     ]);
     if (orderError || !orderData) {
       if (!orderData) toast.error("Pesanan tidak ditemukan");
@@ -108,7 +108,7 @@ export default function ShopOrderDetail() {
 
   const openCashierWhatsapp = () => {
     if (!order || !cashierWhatsapp) return toast.error("Nomor WhatsApp Cashier belum dikonfigurasi");
-    const url = buildWhatsappUrl(cashierWhatsapp, orderWhatsappMessage(order));
+    const url = buildWhatsappUrl(cashierWhatsapp, orderWhatsappMessage(order, settings.shop_message_payment || DEFAULT_SHOP_MESSAGE_TEMPLATES.payment));
     if (url) window.open(url, "_blank", "noopener,noreferrer");
   };
 
@@ -143,7 +143,7 @@ export default function ShopOrderDetail() {
       </>}
 
       {isReady && <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-center text-emerald-900"><CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" /><h2 className="mt-2 font-display text-xl font-bold">Pesanan siap diambil</h2><p className="mt-1 text-sm leading-6">{settings.shop_pickup_instructions || "Silakan ambil pesanan Anda di Teras Dakwah."}</p></section>}
-      {isCancelled && <section className="rounded-3xl border border-red-200 bg-red-50 p-5 text-red-900"><div className="flex gap-3"><XCircle className="h-5 w-5 shrink-0 text-red-600" /><div><h2 className="font-bold">Pesanan dibatalkan</h2><p className="mt-1 text-sm">{order.cancellation_reason || "Cashier atau Anda membatalkan pesanan ini."}</p>{cashierWhatsapp && <a href={buildWhatsappUrl(cashierWhatsapp, cancelledWhatsappMessage(order, order.cancellation_reason))} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold underline"><MessageCircle className="h-4 w-4" /> Hubungi Cashier</a>}</div></div></section>}
+      {isCancelled && <section className="rounded-3xl border border-red-200 bg-red-50 p-5 text-red-900"><div className="flex gap-3"><XCircle className="h-5 w-5 shrink-0 text-red-600" /><div><h2 className="font-bold">Pesanan dibatalkan</h2><p className="mt-1 text-sm">{order.cancellation_reason || "Cashier atau Anda membatalkan pesanan ini."}</p>{cashierWhatsapp && <a href={buildWhatsappUrl(cashierWhatsapp, cancelledWhatsappMessage(order, order.cancellation_reason, settings.shop_message_cancelled || DEFAULT_SHOP_MESSAGE_TEMPLATES.cancelled))} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold underline"><MessageCircle className="h-4 w-4" /> Hubungi Cashier</a>}</div></div></section>}
       {!isAwaiting && !isCancelled && <Button type="button" variant="outline" onClick={openCashierWhatsapp} className="w-full rounded-xl"><MessageCircle className="mr-2 h-4 w-4" /> Hubungi Cashier via WhatsApp</Button>}
     </main>
     <BottomNav />
