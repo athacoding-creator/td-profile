@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase Shop types are generated after migration deployment. */
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, CheckCircle2, Clock3, Copy, CreditCard, ExternalLink, Loader2, MessageCircle, Package, Upload, XCircle } from "lucide-react";
+import { ArrowDownToLine, ArrowLeft, Check, CheckCircle2, Clock3, Copy, CreditCard, ExternalLink, Loader2, MessageCircle, Package, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
@@ -118,6 +118,27 @@ export default function ShopOrderDetail() {
     toast.success("ID pesanan disalin");
   };
 
+  const downloadQris = async () => {
+    const url = paymentMethod?.method_type === "qris" ? paymentMethod.qr_url : null;
+    if (!url) return;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("QRIS tidak dapat diunduh");
+      const blobUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `QRIS-${paymentMethod.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "Shop"}.webp`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+      toast.success("QRIS berhasil diunduh");
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+      toast.info("QRIS dibuka di tab baru. Tekan lama gambar untuk menyimpannya.");
+    }
+  };
+
   if (loading) return <div className="min-h-screen bg-background"><Header /><main className="container space-y-4 px-4 py-8"><div className="h-8 w-48 animate-pulse rounded bg-muted" /><div className="h-56 animate-pulse rounded-3xl bg-muted" /></main><BottomNav /></div>;
   if (!order) return <div className="min-h-screen bg-background"><Header /><main className="container px-4 py-16 text-center"><Package className="mx-auto h-12 w-12 text-muted-foreground/50" /><p className="mt-4 font-semibold">Pesanan tidak ditemukan</p><Link to="/shop/orders" className="mt-4 inline-block text-sm text-accent">Kembali ke riwayat</Link></main><BottomNav /></div>;
 
@@ -137,7 +158,7 @@ export default function ShopOrderDetail() {
       <section className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60"><h2 className="font-semibold">Ringkasan Produk</h2><div className="mt-4 space-y-3">{items.map((item) => <div key={item.id} className="flex gap-3"><div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">{item.product_image_snapshot && <img src={item.product_image_snapshot} alt="" className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.product_name_snapshot}</p><div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-semibold text-accent">{formatRupiah(item.final_price_snapshot || item.unit_price)}</span>{item.discount_amount_snapshot > 0 && <><span className="text-muted-foreground line-through">{formatRupiah(item.original_price_snapshot)}</span><span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700">Hemat {formatRupiah(item.discount_amount_snapshot)}</span></>}<span className="text-muted-foreground">× {item.quantity}</span></div></div><p className="text-sm font-semibold">{formatRupiah(item.subtotal)}</p></div>)}</div><div className="mt-4 flex justify-between border-t border-border pt-4"><span className="font-semibold">Total pembayaran</span><span className="text-xl font-bold text-accent">{formatRupiah(order.total_amount)}</span></div></section>
 
       {isAwaiting && <>
-        <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-950"><div className="flex gap-3"><CreditCard className="mt-0.5 h-5 w-5 shrink-0" /><div><h2 className="font-bold">Selesaikan pembayaran</h2><p className="mt-1 text-sm leading-6">Transfer sesuai total pembayaran, Checkout belum berarti pembayaran berhasil—Cashier akan memeriksa dan mengonfirmasi secara manual.</p></div></div>{paymentMethod && <div className="mt-4 rounded-2xl bg-white/70 p-4 text-sm"><p className="font-semibold">{paymentMethod.name}</p>{paymentMethod.method_type === "qris" && paymentMethod.qr_url && <img src={paymentMethod.qr_url} alt="QRIS" className="mx-auto my-3 h-48 w-48 rounded-xl bg-white object-contain p-2" />}{paymentMethod.account_number && <p className="mt-2">Nomor rekening: <strong>{paymentMethod.account_number}</strong></p>}{paymentMethod.account_name && <p>Atas nama: <strong>{paymentMethod.account_name}</strong></p>}{paymentMethod.instructions && <p className="mt-2 whitespace-pre-line text-xs leading-5 text-muted-foreground">{paymentMethod.instructions}</p>}</div>}
+      <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-950"><div className="flex gap-3"><CreditCard className="mt-0.5 h-5 w-5 shrink-0" /><div><h2 className="font-bold">Selesaikan pembayaran</h2><p className="mt-1 text-sm leading-6">Transfer sesuai total pembayaran, Checkout belum berarti pembayaran berhasil—Cashier akan memeriksa dan mengonfirmasi secara manual.</p></div></div>{paymentMethod && <div className="mt-4 rounded-2xl bg-white/70 p-4 text-sm"><p className="font-semibold">{paymentMethod.name}</p>{paymentMethod.method_type === "qris" && paymentMethod.qr_url && <><img src={paymentMethod.qr_url} alt="QRIS" className="mx-auto my-3 h-48 w-48 rounded-xl bg-white object-contain p-2" /><Button type="button" variant="outline" onClick={downloadQris} className="mx-auto flex rounded-xl border-amber-300 bg-white"><ArrowDownToLine className="mr-2 h-4 w-4" /> Download QRIS</Button><p className="mt-2 text-center text-xs text-muted-foreground">Simpan gambar QRIS agar mudah dibuka saat melakukan pembayaran.</p></>}{paymentMethod.account_number && <p className="mt-2">Nomor rekening: <strong>{paymentMethod.account_number}</strong></p>}{paymentMethod.account_name && <p>Atas nama: <strong>{paymentMethod.account_name}</strong></p>}{paymentMethod.instructions && <p className="mt-2 whitespace-pre-line text-xs leading-5 text-muted-foreground">{paymentMethod.instructions}</p>}</div>}
           <div className="mt-4 grid gap-2 sm:grid-cols-2"><label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-3 text-sm font-semibold"><input type="file" accept="image/*" onChange={uploadProof} disabled={uploading} className="hidden" />{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {order.payment_proof_path ? "Ganti bukti pembayaran" : "Upload bukti pembayaran"}</label><Button type="button" onClick={openCashierWhatsapp} className="rounded-xl bg-green-600 text-white hover:bg-green-700"><MessageCircle className="mr-2 h-4 w-4" /> Konfirmasi via whatsapp</Button></div>{order.payment_proof_path && <div className="mt-3 flex items-center justify-between rounded-xl bg-white/70 px-3 py-2 text-xs"><span className="flex items-center gap-2 font-medium text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Bukti tersimpan di website</span>{proofUrl && <a href={proofUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent">Lihat <ExternalLink className="h-3 w-3" /></a>}</div>}</section>
         <Button type="button" variant="outline" onClick={cancelOrder} disabled={cancelling} className="w-full rounded-xl border-red-200 text-red-700 hover:bg-red-50"><XCircle className="mr-2 h-4 w-4" />{cancelling ? "Membatalkan..." : "Batalkan Pesanan"}</Button>
       </>}
