@@ -19,6 +19,8 @@ export default function ShopProducts() {
   const [categories, setCategories] = useState<ShopCategory[]>([]);
   const [form, setForm] = useState(blankForm);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryDescription, setCategoryDescription] = useState("");
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -38,14 +40,24 @@ export default function ShopProducts() {
   };
   useEffect(() => { void load(); }, []);
 
-  const createCategory = async (event: FormEvent) => {
+  const saveCategory = async (event: FormEvent) => {
     event.preventDefault();
     if (!categoryName.trim()) return;
-    const { error } = await db.from("shop_product_categories").insert({ name: categoryName.trim(), slug: slugify(categoryName), sort_order: categories.length });
+    const payload = { name: categoryName.trim(), slug: slugify(categoryName), description: categoryDescription.trim() || null };
+    const result = editingCategoryId
+      ? await db.from("shop_product_categories").update(payload).eq("id", editingCategoryId)
+      : await db.from("shop_product_categories").insert({ ...payload, sort_order: categories.length });
+    const { error } = result;
     if (error) return toast.error(error.message);
-    setCategoryName("");
-    toast.success("Kategori dibuat");
+    setCategoryName(""); setCategoryDescription(""); setEditingCategoryId(null);
+    toast.success(editingCategoryId ? "Kategori diperbarui" : "Kategori dibuat");
     await load();
+  };
+
+  const editCategory = (category: ShopCategory) => {
+    setEditingCategoryId(category.id);
+    setCategoryName(category.name);
+    setCategoryDescription(category.description ?? "");
   };
 
   const editProduct = (product: ShopProduct) => setForm({ id: product.id, category_id: product.category_id ?? "", name: product.name, description: product.description ?? "", image_url: product.image_url ?? "", price: String(product.price), discount_enabled: product.discount_enabled, discount_type: product.discount_type, discount_value: String(product.discount_value), stock: String(product.stock), is_available: product.is_available, is_featured: product.is_featured });
@@ -95,7 +107,7 @@ export default function ShopProducts() {
         <Section title={form.id ? "Edit Produk" : "Tambah Produk"} action={form.id ? <button type="button" onClick={reset} className="text-xs text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button> : undefined}>
           <form onSubmit={saveProduct} className="space-y-4"><div className="space-y-1.5"><Label>Foto produk</Label><ImagePicker value={form.image_url} onChange={(value) => setForm((current) => ({ ...current, image_url: value }))} bucket="shop-products" /></div><div className="space-y-1.5"><Label>Nama produk</Label><Input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: Kaos Teras Dakwah" /></div><div className="space-y-1.5"><Label>Kategori</Label><select value={form.category_id} onChange={(event) => setForm((current) => ({ ...current, category_id: event.target.value }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Tanpa kategori</option>{categories.filter((category) => category.is_active !== false).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div><div className="space-y-1.5"><Label>Deskripsi</Label><textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Deskripsi singkat produk" /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label>Harga asli (Rp)</Label><Input type="number" min="0" value={form.price} onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} /></div><div className="space-y-1.5"><Label>Stok</Label><Input type="number" min="0" step="1" value={form.stock} onChange={(event) => setForm((current) => ({ ...current, stock: event.target.value }))} /></div></div><div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3"><label className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><input type="checkbox" checked={form.discount_enabled} onChange={(event) => setForm((current) => ({ ...current, discount_enabled: event.target.checked }))} /> Aktifkan diskon</label>{form.discount_enabled && <div className="mt-3 grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label>Jenis diskon</Label><select value={form.discount_type} onChange={(event) => setForm((current) => ({ ...current, discount_type: event.target.value as "percentage" | "fixed" }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="percentage">Persentase (%)</option><option value="fixed">Nominal (Rp)</option></select></div><div className="space-y-1.5"><Label>Besaran diskon</Label><Input type="number" min="0" max={form.discount_type === "percentage" ? "100" : undefined} step="0.01" value={form.discount_value} onChange={(event) => setForm((current) => ({ ...current, discount_value: event.target.value }))} /></div></div>}<div className="mt-3 flex items-center justify-between border-t border-emerald-200 pt-3 text-sm"><span className="text-emerald-900">Harga akhir</span><strong className="text-lg text-emerald-700">{formatRupiah(calculateFinalPrice(Number(form.price) || 0, form.discount_enabled, form.discount_type, Number(form.discount_value) || 0))}</strong></div>{form.discount_enabled && <p className="mt-1 text-xs text-emerald-800">Potongan: {formatRupiah(calculateDiscountAmount(Number(form.price) || 0, form.discount_enabled, form.discount_type, Number(form.discount_value) || 0))}</p>}</div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_featured} onChange={(event) => setForm((current) => ({ ...current, is_featured: event.target.checked }))} /> Tampilkan di Paling Laris jika belum ada data penjualan</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_available} onChange={(event) => setForm((current) => ({ ...current, is_available: event.target.checked }))} /> Produk ditampilkan dan dapat dipesan</label><Button type="submit" disabled={saving} className="w-full"><Save className="mr-2 h-4 w-4" />{saving ? "Menyimpan..." : form.id ? "Simpan Perubahan" : "Tambah Produk"}</Button></form>
         </Section>
-        <Section title="Kategori Produk"><form onSubmit={createCategory} className="flex gap-2"><Input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="Nama kategori baru" /><Button type="submit" size="icon" aria-label="Tambah kategori"><Plus className="h-4 w-4" /></Button></form><div className="mt-3 space-y-2">{categories.map((category) => <div key={category.id} className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-sm"><span className="flex items-center gap-2"><Layers3 className="h-4 w-4 text-muted-foreground" />{category.name}</span><span className="text-xs text-muted-foreground">{category.is_active ? "Aktif" : "Nonaktif"}</span></div>)}</div></Section>
+        <Section title="Kategori Produk" action={editingCategoryId ? <button type="button" onClick={() => { setEditingCategoryId(null); setCategoryName(""); setCategoryDescription(""); }} className="text-xs text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button> : undefined}><form onSubmit={saveCategory} className="space-y-2"><Input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="Nama kategori baru" /><div className="flex gap-2"><Input value={categoryDescription} onChange={(event) => setCategoryDescription(event.target.value)} placeholder="Keterangan singkat kategori" /><Button type="submit" size="icon" aria-label={editingCategoryId ? "Simpan kategori" : "Tambah kategori"}>{editingCategoryId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</Button></div></form><div className="mt-3 space-y-2">{categories.map((category) => <div key={category.id} className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2 text-sm"><span className="flex min-w-0 items-center gap-2"><Layers3 className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0"><span className="block truncate font-medium">{category.name}</span>{category.description && <span className="block truncate text-xs text-muted-foreground">{category.description}</span>}</span></span><span className="flex shrink-0 items-center gap-2"><span className="text-xs text-muted-foreground">{category.is_active ? "Aktif" : "Nonaktif"}</span><Button type="button" variant="ghost" size="icon" onClick={() => editCategory(category)} aria-label={`Edit kategori ${category.name}`}><Edit3 className="h-3.5 w-3.5" /></Button></span></div>)}</div></Section>
       </div>
     </div>
   </div>;

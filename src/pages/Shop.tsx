@@ -67,7 +67,7 @@ export default function Shop() {
     const load = async () => {
       setLoading(true);
       const [{ data: categoryData, error: categoryError }, { data: productData, error: productError }, { data: popularData, error: popularError }] = await Promise.all([
-        db.from("shop_product_categories").select("id,name,slug,sort_order,is_active").eq("is_active", true).order("sort_order").order("name"),
+        db.from("shop_product_categories").select("id,name,slug,description,sort_order,is_active").eq("is_active", true).order("sort_order").order("name"),
         db.from("shop_products").select("id,category_id,name,slug,description,image_url,price,discount_enabled,discount_type,discount_value,discount_amount,final_price,stock,is_available,is_featured").eq("is_available", true).order("created_at", { ascending: false }),
         db.rpc("shop_get_popular_product_ids", { _limit: 12 }),
       ]);
@@ -93,22 +93,18 @@ export default function Shop() {
   const subtotal = cart.reduce((sum, line) => sum + line.product.final_price * line.quantity, 0);
   const normalizedQuery = query.trim().toLowerCase();
   const matchesSearch = (product: ShopProduct) => !normalizedQuery || `${product.name} ${product.description ?? ""}`.toLowerCase().includes(normalizedQuery);
-  const categoryFor = (product: ShopProduct) => categories.find((item) => item.id === product.category_id);
-  const matchesCategory = (product: ShopProduct, key: string) => {
-    if (key === "popular") return true;
-    const category = categoryFor(product);
-    const text = `${category?.name ?? ""} ${category?.slug ?? ""}`.toLowerCase();
-    return key === "coffee" ? /coffee|kopi/.test(text) : key === "tea" ? /tea|teh/.test(text) : /snack|camilan/.test(text);
-  };
   const popularProducts = useMemo(() => {
     const ranked = popularIds.map((id) => products.find((product) => product.id === id)).filter((product): product is ShopProduct => Boolean(product));
     return ranked.length ? ranked : products.filter((product) => product.is_featured);
   }, [popularIds, products]);
   const sections = [
     { key: "popular", title: "Paling Laris", subtitle: "Pilihan favorit pelanggan", products: popularProducts },
-    { key: "coffee", title: "Coffee", subtitle: "Kopi pilihan untuk menemani aktivitas", products: products.filter((product) => matchesCategory(product, "coffee")) },
-    { key: "tea", title: "Tea", subtitle: "Minuman teh yang menyegarkan", products: products.filter((product) => matchesCategory(product, "tea")) },
-    { key: "snack", title: "Snack", subtitle: "Teman ngemil di setiap suasana", products: products.filter((product) => matchesCategory(product, "snack")) },
+    ...categories.map((category) => ({
+      key: `category:${category.id}`,
+      title: category.name,
+      subtitle: category.description?.trim() || `Pilihan ${category.name.toLowerCase()} untuk menemani aktivitas`,
+      products: products.filter((product) => product.category_id === category.id),
+    })),
   ].map((section) => ({ ...section, products: section.products.filter(matchesSearch) }));
   const selectedSection = viewCategory ? sections.find((section) => section.key === viewCategory) : null;
 
