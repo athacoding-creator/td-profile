@@ -4,4 +4,3 @@ ALTER TABLE public.shop_product_categories
   ADD COLUMN IF NOT EXISTS description text;
 
 NOTIFY pgrst, 'reload schema';
-***
