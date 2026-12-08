@@ -170,13 +170,13 @@ export default function Shop() {
                 return <article key={product.id} className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
                   <div className="relative aspect-square overflow-hidden bg-muted">
                     {product.image_url ? <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-muted-foreground/35" /></div>}
-                    {soldOut && <span className="absolute inset-x-2 top-2 rounded-full bg-black/70 px-2 py-1 text-center text-[10px] font-semibold text-white">Stok habis</span>}
+                    {soldOut && <span className="absolute inset-x-2 top-2 rounded-full bg-black/70 px-2 py-1 text-center text-[10px] font-semibold text-white">Habis</span>}
                   </div>
                   <div className="space-y-2 p-3">
                     <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5">{product.name}</h3>
                     {product.description && <p className="line-clamp-2 min-h-8 text-[11px] leading-4 text-muted-foreground">{product.description}</p>}
                     <div className="flex flex-wrap items-center gap-2">{product.discount_enabled && product.discount_amount > 0 && <span className="text-xs text-muted-foreground line-through">{formatRupiah(product.price)}</span>}<span className="text-lg font-bold text-accent">{formatRupiah(product.final_price)}</span>{product.discount_enabled && product.discount_amount > 0 && <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">-{getProductDiscountPercent(product)}%</span>}</div>
-                    <p className="text-[10px] text-muted-foreground">{product.stock > 0 ? `Stok ${product.stock}` : "Tidak tersedia"}</p>
+                    <p className={`text-[10px] font-semibold ${product.stock > 0 ? "text-emerald-700" : "text-muted-foreground"}`}>{product.stock > 0 ? "Tersedia" : "Habis"}</p>
                     {line ? <div className="flex items-center justify-between rounded-xl bg-muted p-1"><button type="button" onClick={() => updateQuantity(product, line.quantity - 1)} className="rounded-lg p-1.5 hover:bg-background"><Minus className="h-4 w-4" /></button><span className="text-sm font-bold">{line.quantity}</span><button type="button" disabled={line.quantity >= product.stock} onClick={() => updateQuantity(product, line.quantity + 1)} className="rounded-lg p-1.5 hover:bg-background disabled:opacity-40"><Plus className="h-4 w-4" /></button></div> : <Button type="button" disabled={soldOut} onClick={() => updateQuantity(product, 1)} className="h-9 w-full rounded-xl text-xs">{soldOut ? "Habis" : "Tambah"}</Button>}
                   </div>
                 </article>;
