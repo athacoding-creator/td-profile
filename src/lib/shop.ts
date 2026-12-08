@@ -27,6 +27,7 @@ export type ShopProduct = {
   final_price: number;
   stock: number;
   is_available: boolean;
+  is_featured: boolean;
 };
 
 export type ShopOrderItem = {
