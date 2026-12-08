@@ -44,9 +44,16 @@ export default function ShopProducts() {
     event.preventDefault();
     if (!categoryName.trim()) return;
     const payload = { name: categoryName.trim(), slug: slugify(categoryName), description: categoryDescription.trim() || null };
-    const result = editingCategoryId
+    let result = editingCategoryId
       ? await db.from("shop_product_categories").update(payload).eq("id", editingCategoryId)
       : await db.from("shop_product_categories").insert({ ...payload, sort_order: categories.length });
+    if (result.error && /description.*schema cache|column.*description/i.test(result.error.message ?? "")) {
+      const fallbackPayload = { name: payload.name, slug: payload.slug };
+      result = editingCategoryId
+        ? await db.from("shop_product_categories").update(fallbackPayload).eq("id", editingCategoryId)
+        : await db.from("shop_product_categories").insert({ ...fallbackPayload, sort_order: categories.length });
+      if (!result.error) toast.info("Kategori tersimpan. Terapkan migration deskripsi untuk menyimpan keterangannya.");
+    }
     const { error } = result;
     if (error) return toast.error(error.message);
     setCategoryName(""); setCategoryDescription(""); setEditingCategoryId(null);

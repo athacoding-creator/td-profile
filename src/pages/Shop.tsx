@@ -66,8 +66,14 @@ export default function Shop() {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      const loadCategories = async () => {
+        const withDescription = await db.from("shop_product_categories").select("id,name,slug,description,sort_order,is_active").eq("is_active", true).order("sort_order").order("name");
+        if (!withDescription.error || !/description.*schema cache|column.*description/i.test(withDescription.error.message ?? "")) return withDescription;
+        const fallback = await db.from("shop_product_categories").select("id,name,slug,sort_order,is_active").eq("is_active", true).order("sort_order").order("name");
+        return { ...fallback, data: (fallback.data ?? []).map((category: ShopCategory) => ({ ...category, description: null })) };
+      };
       const [{ data: categoryData, error: categoryError }, { data: productData, error: productError }, { data: popularData, error: popularError }] = await Promise.all([
-        db.from("shop_product_categories").select("id,name,slug,description,sort_order,is_active").eq("is_active", true).order("sort_order").order("name"),
+        loadCategories(),
         db.from("shop_products").select("id,category_id,name,slug,description,image_url,price,discount_enabled,discount_type,discount_value,discount_amount,final_price,stock,is_available,is_featured").eq("is_available", true).order("created_at", { ascending: false }),
         db.rpc("shop_get_popular_product_ids", { _limit: 12 }),
       ]);
