@@ -127,7 +127,11 @@ export default function Shop() {
       if (error) throw error;
       const created = Array.isArray(data) ? data[0] : data;
       if (!created?.order_id) throw new Error("Pesanan tidak berhasil dibuat");
-      setCart([]); setCheckoutOpen(false); setCartOpen(false); navigate(`/shop/orders/${created.order_id}`);
+      localStorage.removeItem("td-shop-cart");
+      setCart([]);
+      setCheckoutOpen(false);
+      setCartOpen(false);
+      navigate(`/shop/orders/${created.order_id}`, { replace: true });
     } catch (error: any) { toast.error(error?.message?.replace("Error: ", "") ?? "Checkout gagal. Stok mungkin baru saja berubah."); } finally { setCheckoutLoading(false); }
   };
 
