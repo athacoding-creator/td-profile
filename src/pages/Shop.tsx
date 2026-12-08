@@ -63,6 +63,19 @@ export default function Shop() {
   useEffect(() => { localStorage.setItem("td-shop-cart", JSON.stringify(cart)); }, [cart]);
 
   useEffect(() => {
+    const clearCartAfterCheckout = () => {
+      if (sessionStorage.getItem("td-shop-cart-clear-on-open") !== "1") return;
+      sessionStorage.removeItem("td-shop-cart-clear-on-open");
+      localStorage.removeItem("td-shop-cart");
+      setCart([]);
+      setCartOpen(false);
+    };
+    clearCartAfterCheckout();
+    window.addEventListener("pageshow", clearCartAfterCheckout);
+    return () => window.removeEventListener("pageshow", clearCartAfterCheckout);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
@@ -128,6 +141,7 @@ export default function Shop() {
       const created = Array.isArray(data) ? data[0] : data;
       if (!created?.order_id) throw new Error("Pesanan tidak berhasil dibuat");
       localStorage.removeItem("td-shop-cart");
+      sessionStorage.setItem("td-shop-cart-clear-on-open", "1");
       setCart([]);
       setCheckoutOpen(false);
       setCartOpen(false);
