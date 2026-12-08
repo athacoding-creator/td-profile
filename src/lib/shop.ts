@@ -20,6 +20,11 @@ export type ShopProduct = {
   description: string | null;
   image_url: string | null;
   price: number;
+  discount_enabled: boolean;
+  discount_type: "percentage" | "fixed";
+  discount_value: number;
+  discount_amount: number;
+  final_price: number;
   stock: number;
   is_available: boolean;
 };
@@ -31,6 +36,11 @@ export type ShopOrderItem = {
   product_name_snapshot: string;
   product_image_snapshot: string | null;
   unit_price: number;
+  original_price_snapshot: number;
+  discount_type_snapshot: "percentage" | "fixed" | null;
+  discount_value_snapshot: number;
+  discount_amount_snapshot: number;
+  final_price_snapshot: number;
   quantity: number;
   subtotal: number;
 };
@@ -74,6 +84,19 @@ export const ORDER_STATUS_META: Record<ShopOrderStatus, { label: string; classNa
 export const ORDER_STATUSES: ShopOrderStatus[] = ["awaiting_payment", "processing", "ready_for_pickup", "cancelled"];
 
 export const formatRupiah = (value: number | string | null | undefined) => `Rp ${Number(value ?? 0).toLocaleString("id-ID")}`;
+
+export const calculateDiscountAmount = (price: number, enabled: boolean, type: "percentage" | "fixed", value: number) => {
+  if (!enabled || !Number.isFinite(price) || price <= 0) return 0;
+  const safeValue = Math.max(0, Number(value) || 0);
+  const amount = type === "percentage" ? price * Math.min(safeValue, 100) / 100 : safeValue;
+  return Math.min(price, Math.max(0, Math.round(amount * 100) / 100));
+};
+
+export const calculateFinalPrice = (price: number, enabled: boolean, type: "percentage" | "fixed", value: number) =>
+  Math.max(0, Math.round((price - calculateDiscountAmount(price, enabled, type, value)) * 100) / 100);
+
+export const getProductDiscountPercent = (product: Pick<ShopProduct, "price" | "discount_enabled" | "discount_amount" | "final_price">) =>
+  product.price > 0 ? Math.round((product.discount_amount / product.price) * 100) : 0;
 
 export const normalizeWhatsapp = (value: string | null | undefined) => {
   const digits = (value ?? "").replace(/\D/g, "");
