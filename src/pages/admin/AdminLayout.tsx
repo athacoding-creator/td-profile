@@ -107,7 +107,7 @@ export default function AdminLayout() {
                     <div className="mt-2 border-t border-border/40 pt-2">
                       <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Shop</p>
                       {adminShopItems.map(({ to, label, icon: Icon }) => (
-                        <NavLink key={to} to={to} onClick={() => setIsMobileMenuOpen(false)} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${isActive ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" : "text-foreground hover:bg-muted"}`}>
+                        <NavLink key={to} to={to} end={to === "/admin/shop"} onClick={() => setIsMobileMenuOpen(false)} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${isActive ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" : "text-foreground hover:bg-muted"}`}>
                           <Icon className={`h-5 w-5 ${location.pathname.startsWith(to) ? "" : "text-muted-foreground"}`} />
                           <span>{label}</span>
                         </NavLink>
