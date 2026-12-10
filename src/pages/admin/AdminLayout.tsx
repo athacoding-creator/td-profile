@@ -1,7 +1,7 @@
 import { useLocation, NavLink, Navigate, Outlet, useOutletContext } from "react-router-dom";
 import { Header } from "@/components/Header";
 import {
-  LayoutDashboard, CalendarDays, Sparkles, Gift, Users, Settings as SettingsIcon, ShoppingBag, UserCircle, ClipboardCheck, CreditCard, Camera, QrCode, Menu, X, Lock, Image, Tags, Award
+  LayoutDashboard, CalendarDays, CalendarClock, Sparkles, Gift, Users, Settings as SettingsIcon, ShoppingBag, UserCircle, ClipboardCheck, CreditCard, Camera, QrCode, Menu, X, Lock, Image, Tags, Award
 } from "lucide-react";
 import { useAdminData, AdminData } from "./useAdminData";
 import { useState, useEffect } from "react";
@@ -10,11 +10,10 @@ import { canAccessAdminPath, getAdminEntryPath, STAFF_ADMIN_PATHS } from "@/lib/
 
 const navItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/admin/shop", label: "Shop", icon: ShoppingBag },
-
   { to: "/admin/event", label: "Event", icon: CalendarDays },
   { to: "/admin/banner", label: "Banner Home", icon: Image },
   { to: "/admin/program", label: "Program", icon: Sparkles },
+  { to: "/admin/habit-tracker", label: "Habit Tracker", icon: CalendarClock },
   { to: "/admin/tipe-event", label: "Tipe Event", icon: Tags },
   { to: "/admin/pendaftar", label: "Pendaftar", icon: Users },
   { to: "/admin/kehadiran", label: "Kehadiran", icon: ClipboardCheck },
@@ -51,9 +50,9 @@ export default function AdminLayout() {
   }
 
   const visibleNavItems = isAdmin
-    ? [...navItems, ...adminShopItems]
+    ? navItems
     : roles.includes("cashier")
-      ? [...navItems.filter(({ to }) => to === "/admin/shop"), ...adminShopItems]
+      ? []
       : navItems.filter(({ to }) => STAFF_ADMIN_PATHS.includes(to as (typeof STAFF_ADMIN_PATHS)[number]));
 
   return (
@@ -103,6 +102,17 @@ export default function AdminLayout() {
                       <span>{label}</span>
                     </NavLink>
                   ))}
+                  {(isAdmin || roles.includes("cashier")) && (
+                    <div className="mt-2 border-t border-border/40 pt-2">
+                      <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Shop</p>
+                      {adminShopItems.map(({ to, label, icon: Icon }) => (
+                        <NavLink key={to} to={to} onClick={() => setIsMobileMenuOpen(false)} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${isActive ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" : "text-foreground hover:bg-muted"}`}>
+                          <Icon className={`h-5 w-5 ${location.pathname.startsWith(to) ? "" : "text-muted-foreground"}`} />
+                          <span>{label}</span>
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
                 </nav>
               </aside>
             </>
