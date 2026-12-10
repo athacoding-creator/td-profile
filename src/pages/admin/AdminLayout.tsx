@@ -82,7 +82,7 @@ export default function AdminLayout() {
                 md:w-[240px] md:sticky md:top-24 md:self-start z-40
                 ${isMobileMenuOpen ? "fixed inset-0 top-[72px] bg-background/95 backdrop-blur-sm p-4 md:relative md:top-0 md:bg-transparent md:p-0 overflow-y-auto" : "hidden md:block"}
               `}>
-                <nav className="flex flex-col gap-1.5 rounded-2xl bg-card p-2 sm:p-3 border border-border/60 shadow-sm">
+                <nav className="flex max-h-[calc(100vh-7rem)] flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-2xl bg-card p-2 pr-1 sm:p-3 sm:pr-2 border border-border/60 shadow-sm [scrollbar-color:hsl(var(--muted-foreground)/.35)_transparent] [scrollbar-width:thin]">
                   <div className="px-3 py-2 mb-1 hidden md:block border-b border-border/40">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Navigasi Admin</p>
                   </div>
