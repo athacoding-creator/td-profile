@@ -11,12 +11,14 @@ import { generateOrganizationSchema, generateWebsiteSchema } from "@/utils/struc
 import { Skeleton } from "@/components/ui/skeleton";
 import HomeBanners from "@/components/HomeBanners";
 import { sortHomeEvents } from "@/lib/homeEvents";
+import RamadanHabitTracker from "@/components/RamadanHabitTracker";
 
 
 export default function Index() {
   const { t } = useT();
   const { profile } = useAuth();
-  const [events, setEvents] = useState<any[]>([]);
+  // Event fields vary by the generated Supabase schema used by this legacy page.
+  const [events, setEvents] = useState<any[]>([]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -84,6 +86,9 @@ export default function Index() {
       <div className="min-h-screen bg-background pb-24">
         <Header />
         <HomeBanners />
+        <section className="container mt-4 md:mt-6" aria-label={t("Habit Tracker Ramadan")}>
+          <RamadanHabitTracker />
+        </section>
         <section className="container mt-4 md:mt-6">
           <div className="flex items-end justify-between">
             <h2 className="font-display text-2xl md:text-3xl font-semibold text-foreground">{t("Event terbaru")}</h2>
