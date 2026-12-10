@@ -2,7 +2,7 @@
 // Generates a random password, updates the user, and either dispatches via
 // a configured WhatsApp gateway or stores it in `password_resets` as a
 // fallback "outbox" that admins can read while a gateway isn't configured.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -59,7 +59,7 @@ async function sendWhatsApp(phone: string, message: string): Promise<{ ok: boole
   return { ok: false, error: JSON.stringify(data) };
 }
 
-async function findAuthUserByEmail(admin: ReturnType<typeof createClient>, email: string) {
+async function findAuthUserByEmail(admin: SupabaseClient<any, "public", any>, email: string) {
   const perPage = 1000;
   for (let page = 1; page <= 10; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage });

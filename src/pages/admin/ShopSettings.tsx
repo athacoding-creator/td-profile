@@ -17,7 +17,7 @@ export default function ShopSettings() {
   const [method, setMethod] = useState<any>(blankMethod);
   const [cashierWhatsapp, setCashierWhatsapp] = useState("");
   const [pickupInstructions, setPickupInstructions] = useState("");
-  const [messageTemplates, setMessageTemplates] = useState({ ...DEFAULT_SHOP_MESSAGE_TEMPLATES });
+  const [messageTemplates, setMessageTemplates] = useState<{ payment: string; ready: string; cancelled: string }>({ ...DEFAULT_SHOP_MESSAGE_TEMPLATES });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 

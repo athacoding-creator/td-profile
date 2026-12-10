@@ -120,13 +120,13 @@ export const DEFAULT_SHOP_MESSAGE_TEMPLATES = {
 type MessageOrder = Pick<ShopOrder, "order_code" | "customer_name_snapshot" | "total_amount">;
 
 const renderShopMessage = (template: string, order: MessageOrder, reason?: string | null) => template
-  .replaceAll("{nama}", order.customer_name_snapshot)
-  .replaceAll("{id}", order.order_code)
-  .replaceAll("{total}", formatRupiah(order.total_amount))
-  .replaceAll("{alasan}", reason ? ` Alasan: ${reason}.` : "");
+  .replace(/\{nama\}/g, () => order.customer_name_snapshot)
+  .replace(/\{id\}/g, () => order.order_code)
+  .replace(/\{total\}/g, () => formatRupiah(order.total_amount))
+  .replace(/\{alasan\}/g, () => reason ? ` Alasan: ${reason}.` : "");
 
-export const orderWhatsappMessage = (order: MessageOrder, template = DEFAULT_SHOP_MESSAGE_TEMPLATES.payment) => renderShopMessage(template, order);
-export const readyWhatsappMessage = (order: MessageOrder, template = DEFAULT_SHOP_MESSAGE_TEMPLATES.ready) => renderShopMessage(template, order);
-export const cancelledWhatsappMessage = (order: MessageOrder, reason?: string | null, template = DEFAULT_SHOP_MESSAGE_TEMPLATES.cancelled) => renderShopMessage(template, order, reason);
+export const orderWhatsappMessage = (order: MessageOrder, template: string = DEFAULT_SHOP_MESSAGE_TEMPLATES.payment) => renderShopMessage(template, order);
+export const readyWhatsappMessage = (order: MessageOrder, template: string = DEFAULT_SHOP_MESSAGE_TEMPLATES.ready) => renderShopMessage(template, order);
+export const cancelledWhatsappMessage = (order: MessageOrder, reason?: string | null, template: string = DEFAULT_SHOP_MESSAGE_TEMPLATES.cancelled) => renderShopMessage(template, order, reason);
 
 export const safeDate = (value: string) => new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
