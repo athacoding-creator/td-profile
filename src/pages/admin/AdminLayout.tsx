@@ -29,6 +29,7 @@ const navItems = [
 ];
 
 const adminShopItems = [
+  { to: "/admin/shop", label: "Pesanan Shop", icon: ShoppingBag },
   { to: "/admin/shop/products", label: "Produk Shop", icon: Tags },
   { to: "/admin/shop/settings", label: "Pengaturan Shop", icon: SettingsIcon },
 ];
