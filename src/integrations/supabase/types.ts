@@ -904,6 +904,354 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_order_items: {
+        Row: {
+          created_at: string
+          discount_amount_snapshot: number
+          discount_type_snapshot: string | null
+          discount_value_snapshot: number
+          final_price_snapshot: number
+          id: string
+          order_id: string
+          original_price_snapshot: number
+          product_id: string | null
+          product_image_snapshot: string | null
+          product_name_snapshot: string
+          quantity: number
+          subtotal: number
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          discount_amount_snapshot?: number
+          discount_type_snapshot?: string | null
+          discount_value_snapshot?: number
+          final_price_snapshot?: number
+          id?: string
+          order_id: string
+          original_price_snapshot?: number
+          product_id?: string | null
+          product_image_snapshot?: string | null
+          product_name_snapshot: string
+          quantity: number
+          subtotal: number
+          unit_price: number
+        }
+        Update: {
+          created_at?: string
+          discount_amount_snapshot?: number
+          discount_type_snapshot?: string | null
+          discount_value_snapshot?: number
+          final_price_snapshot?: number
+          id?: string
+          order_id?: string
+          original_price_snapshot?: number
+          product_id?: string | null
+          product_image_snapshot?: string | null
+          product_name_snapshot?: string
+          quantity?: number
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "shop_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_order_status_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          from_status: string | null
+          id: string
+          order_id: string
+          reason: string | null
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          order_id: string
+          reason?: string | null
+          to_status: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          order_id?: string
+          reason?: string | null
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_order_status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_orders: {
+        Row: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          customer_name_snapshot: string
+          customer_phone_snapshot: string
+          id: string
+          idempotency_key: string
+          order_code: string
+          payment_proof_path: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          customer_name_snapshot: string
+          customer_phone_snapshot: string
+          id?: string
+          idempotency_key: string
+          order_code: string
+          payment_proof_path?: string | null
+          status?: string
+          total_amount: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          customer_name_snapshot?: string
+          customer_phone_snapshot?: string
+          id?: string
+          idempotency_key?: string
+          order_code?: string
+          payment_proof_path?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_orders_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_payment_methods: {
+        Row: {
+          account_name: string | null
+          account_number: string | null
+          created_at: string
+          id: string
+          instructions: string | null
+          is_active: boolean
+          method_type: string
+          name: string
+          qr_url: string | null
+          sort_order: number
+          updated_at: string
+          whatsapp_number: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_name?: string | null
+          account_number?: string | null
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          method_type?: string
+          name: string
+          qr_url?: string | null
+          sort_order?: number
+          updated_at?: string
+          whatsapp_number?: string | null
+        }
+        Update: {
+          account_name?: string | null
+          account_number?: string | null
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          method_type?: string
+          name?: string
+          qr_url?: string | null
+          sort_order?: number
+          updated_at?: string
+          whatsapp_number?: string | null
+        }
+        Relationships: []
+      }
+      shop_product_categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shop_products: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          description: string | null
+          discount_amount: number
+          discount_enabled: boolean
+          discount_type: string
+          discount_value: number
+          final_price: number
+          id: string
+          image_url: string | null
+          is_available: boolean
+          is_featured: boolean
+          name: string
+          price: number
+          slug: string
+          stock: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          discount_amount?: number
+          discount_enabled?: boolean
+          discount_type?: string
+          discount_value?: number
+          final_price?: number
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          is_featured?: boolean
+          name: string
+          price: number
+          slug: string
+          stock?: number
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          discount_amount?: number
+          discount_enabled?: boolean
+          discount_type?: string
+          discount_value?: number
+          final_price?: number
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          is_featured?: boolean
+          name?: string
+          price?: number
+          slug?: string
+          stock?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "shop_product_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: string | null
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -984,6 +1332,86 @@ export type Database = {
       record_attendance: {
         Args: { _event_id: string; _token: string }
         Returns: string
+      }
+      shop_attach_payment_proof: {
+        Args: { _order_id: string; _path: string }
+        Returns: undefined
+      }
+      shop_calculate_discount_amount: {
+        Args: {
+          _enabled: boolean
+          _price: number
+          _type: string
+          _value: number
+        }
+        Returns: number
+      }
+      shop_cancel_order: {
+        Args: { _order_id: string; _reason?: string }
+        Returns: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          customer_name_snapshot: string
+          customer_phone_snapshot: string
+          id: string
+          idempotency_key: string
+          order_code: string
+          payment_proof_path: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shop_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      shop_create_order: {
+        Args: { _idempotency_key: string; _items: Json }
+        Returns: {
+          order_code: string
+          order_id: string
+          total_amount: number
+        }[]
+      }
+      shop_get_popular_product_ids: {
+        Args: { _limit?: number }
+        Returns: {
+          product_id: string
+          sold_count: number
+        }[]
+      }
+      shop_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      shop_is_manager: { Args: Record<PropertyKey, never>; Returns: boolean }
+      shop_update_order_status: {
+        Args: { _order_id: string; _reason?: string; _status: string }
+        Returns: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          customer_name_snapshot: string
+          customer_phone_snapshot: string
+          id: string
+          idempotency_key: string
+          order_code: string
+          payment_proof_path: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shop_orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       staff_clear_payment_proof: {
         Args: { _registration_id: string }
