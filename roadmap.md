@@ -8,4 +8,4 @@
  - [x] CRUD tipe event di admin; metode pembayaran per tipe menjadi nilai awal dan admin dapat memilih gratis, infaq, atau wajib bayar pada tiap event.
 - [x] Tambah role Admin, Staff, Cashier, dan User dengan pembatasan akses yang ditegakkan di aplikasi dan Supabase.
 
-- [ ] Habit Tracker Ramadan di Beranda: checklist amalan dikelola Admin, fase mengikuti tanggal Hijriah otomatis, progres pribadi, udzur, rekap mingguan, dan ringkasan 90 hari.
+- [x] Hapus Habit Tracker dari web dan database; Admin mengelola aktivitas terkait melalui WhatsApp.
