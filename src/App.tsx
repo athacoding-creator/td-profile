@@ -51,7 +51,6 @@ const AdminPasswordResets = lazy(() => import("./pages/admin/PasswordResets"));
 const AdminShopDashboard = lazy(() => import("./pages/admin/ShopDashboard"));
 const AdminShopProducts = lazy(() => import("./pages/admin/ShopProducts"));
 const AdminShopSettings = lazy(() => import("./pages/admin/ShopSettings"));
-const AdminHabitTracker = lazy(() => import("./pages/admin/HabitTracker"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -135,7 +134,6 @@ const App = () => (
                     <Route path="shop" element={<AdminShopDashboard />} />
                     <Route path="shop/products" element={<AdminShopProducts />} />
                     <Route path="shop/settings" element={<AdminShopSettings />} />
-                    <Route path="habit-tracker" element={<AdminHabitTracker />} />
                     <Route path="pengaturan" element={<AdminSettings />} />
                   </Route>
                   <Route path="*" element={<NotFound />} />
