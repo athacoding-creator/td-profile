@@ -31,7 +31,7 @@ type ProductCardProps = {
 
 function ProductCard({ product, quantity, onSelect, onUpdateQuantity }: ProductCardProps) {
   const soldOut = product.stock <= 0;
-  return <article role="button" tabIndex={0} onClick={onSelect} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSelect(); }} className="w-[196px] shrink-0 cursor-pointer overflow-hidden rounded-[1.25rem] border border-[#e8e3de] bg-white shadow-[0_10px_24px_-16px_hsl(var(--brand-prussian)/0.45)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_30px_-16px_hsl(var(--brand-prussian)/0.5)] sm:w-[212px]">
+  return <article role="button" tabIndex={0} onClick={onSelect} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSelect(); }} className="w-[164px] shrink-0 cursor-pointer overflow-hidden rounded-[1.1rem] border border-[#e8e3de] bg-white shadow-[0_8px_20px_-14px_hsl(var(--brand-prussian)/0.45)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_26px_-14px_hsl(var(--brand-prussian)/0.5)] sm:w-[180px]">
     <div className="relative aspect-[1.05/1] overflow-hidden bg-[#eee9e4]">
       {product.image_url ? <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-muted-foreground/35" /></div>}
       {soldOut && <span className="absolute inset-x-2 top-2 rounded-full bg-black/70 px-2 py-1 text-center text-[10px] font-semibold text-white">Habis</span>}
