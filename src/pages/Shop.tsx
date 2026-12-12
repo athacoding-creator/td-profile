@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase Shop types are generated after migration deployment. */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Gift, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
@@ -14,6 +14,7 @@ import { formatRupiah, getProductDiscountPercent, ShopCategory, ShopProduct } fr
 
 const db = supabase as any;
 type CartLine = { product: ShopProduct; quantity: number };
+type CouponSummary = { stamp_balance: number; progress: number; stamps_remaining: number; can_redeem: boolean };
 
 const readCart = (): CartLine[] => {
   try {
@@ -59,6 +60,10 @@ export default function Shop() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ShopProduct | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [couponSummary, setCouponSummary] = useState<CouponSummary | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponRedeeming, setCouponRedeeming] = useState(false);
+  const [couponProductId, setCouponProductId] = useState("");
 
   useEffect(() => { localStorage.setItem("td-shop-cart", JSON.stringify(cart)); }, [cart]);
 
@@ -74,6 +79,25 @@ export default function Shop() {
     window.addEventListener("pageshow", clearCartAfterCheckout);
     return () => window.removeEventListener("pageshow", clearCartAfterCheckout);
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setCouponSummary(null);
+      return;
+    }
+    let cancelled = false;
+    const loadCoupons = async () => {
+      setCouponLoading(true);
+      const { data, error } = await db.rpc("shop_get_coupon_summary");
+      if (!cancelled && !error) {
+        const row = Array.isArray(data) ? data[0] : data;
+        setCouponSummary(row ? { stamp_balance: Number(row.stamp_balance ?? 0), progress: Number(row.progress ?? 0), stamps_remaining: Number(row.stamps_remaining ?? 0), can_redeem: Boolean(row.can_redeem) } : { stamp_balance: 0, progress: 0, stamps_remaining: 10, can_redeem: false });
+      }
+      if (!cancelled) setCouponLoading(false);
+    };
+    void loadCoupons();
+    return () => { cancelled = true; };
+  }, [user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +150,10 @@ export default function Shop() {
     })),
   ].map((section) => ({ ...section, products: section.products.filter(matchesSearch) }));
   const selectedSection = viewCategory ? sections.find((section) => section.key === viewCategory) : null;
+  const coffeeProducts = products.filter((product) => {
+    const category = categories.find((item) => item.id === product.category_id);
+    return /(^|[^a-z])(coffee|kopi)([^a-z]|$)/i.test(`${category?.slug ?? ""} ${category?.name ?? ""}`) && product.stock > 0;
+  });
 
   const updateQuantity = (product: ShopProduct, nextQuantity: number) => {
     setCart((current) => { if (nextQuantity <= 0) return current.filter((line) => line.product.id !== product.id); const quantity = Math.min(nextQuantity, product.stock); const existing = current.find((line) => line.product.id === product.id); if (existing) return current.map((line) => line.product.id === product.id ? { ...line, product, quantity } : line); return [...current, { product, quantity }]; });
@@ -149,13 +177,30 @@ export default function Shop() {
     } catch (error: any) { toast.error(error?.message?.replace("Error: ", "") ?? "Checkout gagal. Stok mungkin baru saja berubah."); } finally { setCheckoutLoading(false); }
   };
 
+  const redeemCoupon = async () => {
+    if (!user) { navigate("/auth", { state: { from: "/shop" } }); return; }
+    if (!couponProductId) { toast.error("Pilih produk Coffee terlebih dahulu"); return; }
+    setCouponRedeeming(true);
+    try {
+      const { data, error } = await db.rpc("shop_redeem_coffee_coupon", { _product_id: couponProductId, _redemption_key: crypto.randomUUID() });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      const { data: summaryData } = await db.rpc("shop_get_coupon_summary");
+      const summary = Array.isArray(summaryData) ? summaryData[0] : summaryData;
+      if (summary) setCouponSummary({ stamp_balance: Number(summary.stamp_balance ?? result?.remaining_stamps ?? 0), progress: Number(summary.progress ?? 0), stamps_remaining: Number(summary.stamps_remaining ?? 10), can_redeem: Boolean(summary.can_redeem) });
+      setCouponProductId("");
+      toast.success(`${result?.product_name ?? "Kopi"} berhasil ditukar dengan kupon`);
+    } catch (error: any) { toast.error(error?.message?.replace("Error: ", "") ?? "Penukaran kupon gagal"); } finally { setCouponRedeeming(false); }
+  };
+
   const renderCard = (product: ShopProduct) => <ProductCard key={product.id} product={product} quantity={cart.find((line) => line.product.id === product.id)?.quantity ?? 0} onSelect={() => setSelectedProduct(product)} onUpdateQuantity={(quantity) => updateQuantity(product, quantity)} />;
 
   return <div className="min-h-screen bg-[#f7f3f0] pb-28">
     <Header />
     <main className="container px-4 py-5">
-      <section className="relative overflow-hidden rounded-[2rem] border border-sky-100 bg-gradient-to-br from-white via-[#f8f4f1] to-sky-50 px-4 py-5 shadow-[0_14px_35px_-24px_hsl(var(--brand-prussian)/0.45)] sm:px-6"><div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-sky-100/70 blur-2xl" /><div className="relative grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.3fr)] items-center gap-4"><div><div className="rounded-2xl bg-white/80 p-2 shadow-sm ring-1 ring-white"><img src="/ruang-rasa-logo.png" alt="Ruang Rasa" className="h-24 w-full object-contain object-left sm:h-32" /></div></div><div className="space-y-4"><p className="max-w-[18rem] text-base font-bold leading-snug text-primary sm:text-2xl">Diskon pembelian hanya tersedia melalui website</p><div className="flex flex-wrap items-center gap-2"><Link to="/shop/orders" className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90">Riwayat</Link><button type="button" onClick={() => toast.info("Fitur kupon akan segera tersedia.")} className="rounded-full border border-primary/15 bg-white/80 px-4 py-2 text-xs font-bold text-primary transition hover:bg-white">Kupon</button></div></div></div></section>
+      <section className="relative overflow-hidden rounded-[2rem] border border-sky-100 bg-gradient-to-br from-white via-[#f8f4f1] to-sky-50 px-4 py-5 shadow-[0_14px_35px_-24px_hsl(var(--brand-prussian)/0.45)] sm:px-6"><div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-sky-100/70 blur-2xl" /><div className="relative grid grid-cols-[minmax(0,0.88fr)_minmax(0,1.3fr)] items-center gap-4"><div><div className="rounded-2xl bg-white/80 p-2 shadow-sm ring-1 ring-white"><img src="/ruang-rasa-logo.png" alt="Ruang Rasa" className="h-24 w-full object-contain object-left sm:h-32" /></div></div><div className="space-y-4"><p className="max-w-[18rem] text-base font-bold leading-snug text-primary sm:text-2xl">Diskon pembelian hanya tersedia melalui website</p><div className="flex flex-wrap items-center gap-2"><Link to="/shop/orders" className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90">Riwayat</Link><button type="button" onClick={() => document.getElementById("coffee-stamp")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="rounded-full border border-primary/15 bg-white/80 px-4 py-2 text-xs font-bold text-primary transition hover:bg-white">Kupon</button></div></div></div></section>
       <section className="sticky top-0 z-20 -mx-4 mt-2 bg-[#f7f3f0]/95 px-4 py-3 backdrop-blur-md"><div className="relative"><Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari produk..." className="h-14 rounded-2xl border-[#e5ded8] bg-white pl-12 text-base shadow-[0_8px_24px_-18px_hsl(var(--brand-prussian)/0.5)] placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-sky-200" /></div></section>
+      <section id="coffee-stamp" className="mt-5 rounded-[1.5rem] border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 shadow-[0_12px_28px_-22px_rgba(146,64,14,0.45)]"><div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2"><Gift className="h-5 w-5 text-amber-700" /><h2 className="font-display text-xl font-bold text-primary">Coffee Stamp</h2></div><p className="mt-1 text-xs leading-5 text-amber-900/70">Kumpulkan 10 kupon dari pembelian Coffee dan tukarkan dengan kopi gratis.</p></div><Sparkles className="h-5 w-5 shrink-0 text-amber-500" /></div>{!user ? <button type="button" onClick={() => navigate("/auth", { state: { from: "/shop" } })} className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">Login untuk melihat kupon</button> : couponLoading ? <div className="mt-4 h-20 animate-pulse rounded-xl bg-amber-100/70" /> : <><div className="mt-4 flex items-center justify-between"><span className="text-sm font-semibold text-primary">{couponSummary?.stamp_balance ?? 0} kupon terkumpul</span><span className="text-xs font-medium text-amber-800">{couponSummary?.stamps_remaining ?? 10} lagi menuju hadiah</span></div><div className="mt-3 grid grid-cols-10 gap-1.5">{Array.from({ length: 10 }).map((_, index) => <span key={index} className={`flex aspect-square items-center justify-center rounded-full border text-[10px] font-bold ${index < (couponSummary?.progress ?? 0) ? "border-amber-500 bg-amber-400 text-white" : "border-amber-200 bg-white/80 text-amber-300"}`}>{index < (couponSummary?.progress ?? 0) ? "✓" : index + 1}</span>)}</div>{couponSummary?.can_redeem && <div className="mt-4 space-y-2"><label className="block text-xs font-semibold text-primary" htmlFor="coupon-product">Pilih kopi gratis</label><select id="coupon-product" value={couponProductId} onChange={(event) => setCouponProductId(event.target.value)} className="h-11 w-full rounded-xl border border-amber-200 bg-white px-3 text-sm"><option value="">Pilih produk Coffee</option>{coffeeProducts.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select><Button type="button" onClick={redeemCoupon} disabled={couponRedeeming || !couponProductId} className="h-11 w-full rounded-xl bg-amber-600 font-bold text-white hover:bg-amber-700">{couponRedeeming ? "Menukar..." : "Tukar Kopi Gratis"}</Button></div>}</>}</section>
       {viewCategory && <button type="button" onClick={() => setViewCategory(null)} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent"><ArrowLeft className="h-4 w-4" /> Kembali ke kategori</button>}
       {loading ? <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="space-y-3"><Skeleton className="aspect-square rounded-2xl" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/5" /></div>)}</div> : selectedSection ? <section className="mt-6"><div className="mb-4"><h2 className="font-display text-2xl font-bold text-primary">{selectedSection.title}</h2><p className="mt-1 text-xs text-muted-foreground">{selectedSection.products.length} produk tersedia</p></div>{selectedSection.products.length ? <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">{selectedSection.products.map(renderCard)}</div> : <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-12 text-center"><Package className="mx-auto h-10 w-10 text-muted-foreground/50" /><p className="mt-3 font-semibold">Produk belum tersedia</p></div>}</section> : <div className="mt-8 space-y-14">{sections.map((section) => <section key={section.key}><div className="mb-4 flex items-end justify-between gap-3"><div><div className="mb-2 h-1 w-9 rounded-full bg-accent" /><h2 className="font-display text-2xl font-bold tracking-tight text-primary">{section.title}</h2><p className="mt-1 text-sm text-muted-foreground">{section.subtitle}</p></div><button type="button" onClick={() => setViewCategory(section.key)} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-accent transition hover:bg-emerald-50">Lihat Semua <ArrowRight className="ml-1 inline h-4 w-4" /></button></div>{section.products.length ? <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{section.products.slice(0, 10).map(renderCard)}</div> : <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">Belum ada produk di kategori ini.</div>}</section>)}</div>}
       <div className="mt-8 flex justify-center"><button type="button" onClick={() => setCartOpen(true)} className="relative rounded-full border border-border bg-card p-3 text-foreground shadow-sm" aria-label="Buka keranjang"><ShoppingCart className="h-5 w-5" />{itemCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">{itemCount}</span>}</button></div>
