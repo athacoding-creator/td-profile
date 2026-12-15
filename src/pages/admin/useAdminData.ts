@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -31,6 +31,7 @@ export function useAdminData(): AdminData {
   const [attendance, setAttendance] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [onlineCount, setOnlineCount] = useState(0);
+  const lastVisibilityReloadAt = useRef(0);
 
   const loadEvents = async () => {
     if (isCashier) return;
@@ -230,6 +231,16 @@ export function useAdminData(): AdminData {
     await Promise.all([loadEvents(), loadPrograms(), loadSettings(), loadRedemptions(), loadRegistrations(), loadAttendance(), loadProfiles()]);
   };
 
+  const reloadAfterVisibility = () => {
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    // Browsers can emit visibility/focus events several times when restoring a
+    // background tab. Avoid firing the full admin query bundle repeatedly.
+    if (now - lastVisibilityReloadAt.current < 1500) return;
+    lastVisibilityReloadAt.current = now;
+    void reloadAll();
+  };
+
   useEffect(() => {
     if (isCashier) return;
     void reloadAll();
@@ -239,9 +250,7 @@ export function useAdminData(): AdminData {
         .channel(`staff-admin-events-${Math.random().toString(36).slice(2)}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "events" }, loadEvents)
         .subscribe();
-      const onVisibilityChange = () => {
-        if (document.visibilityState === "visible") void reloadAll();
-      };
+      const onVisibilityChange = reloadAfterVisibility;
       document.addEventListener("visibilitychange", onVisibilityChange);
       return () => {
         document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -269,7 +278,7 @@ export function useAdminData(): AdminData {
       if (status === "SUBSCRIBED") await presence.track({ at: Date.now() });
     });
 
-    const onVis = () => { if (document.visibilityState === "visible") void reloadAll(); };
+    const onVis = reloadAfterVisibility;
     document.addEventListener("visibilitychange", onVis);
 
     return () => {

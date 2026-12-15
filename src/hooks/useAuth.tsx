@@ -76,13 +76,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let mounted = true;
     let hydrationId = 0;
 
-    const hydrateSession = async (s: Session | null) => {
+    const hydrateSession = async (s: Session | null, showLoading = true) => {
       if (!mounted) return;
       const currentHydrationId = ++hydrationId;
       const isCurrent = () => mounted && currentHydrationId === hydrationId;
       setSession(s);
       setUser(s?.user ?? null);
-      setLoading(true);
+      if (showLoading) setLoading(true);
 
       if (!s?.user) {
         setProfile(null);
@@ -92,10 +92,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       await loadExtras(s.user.id, isCurrent);
-      if (isCurrent()) setLoading(false);
+      if (isCurrent() && showLoading) setLoading(false);
     };
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // getSession() below owns the initial hydration; handling this event too
+      // would race it and could leave the route in a loading state.
+      if (event === "INITIAL_SESSION") return;
+      // Token refreshes happen when a background tab becomes active again. Keep
+      // the current admin screen mounted while Supabase rotates the token.
+      if (event === "TOKEN_REFRESHED" && s?.user) {
+        setSession(s);
+        setUser(s.user);
+        return;
+      }
       void hydrateSession(s);
       if (event === "SIGNED_IN" && s?.user) {
         void supabase.from("login_events").insert({ user_id: s.user.id, user_agent: navigator.userAgent });
