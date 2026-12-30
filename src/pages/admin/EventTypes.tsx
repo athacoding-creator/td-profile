@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminDraft } from "@/hooks/useAdminDraft";
 import { confirmDelete } from "@/lib/confirmDelete";
 import { EventTypeRecord, REGISTRATION_TYPE_OPTIONS, registrationTypeLabel } from "@/lib/eventTypeSettings";
 import { Section } from "./components";
@@ -20,9 +22,10 @@ const emptyForm: EventTypeForm = {
 };
 
 export default function EventTypesPage() {
+  const { user } = useAuth();
   const [types, setTypes] = useState<EventTypeRecord[]>([]);
-  const [form, setForm] = useState<EventTypeForm>(emptyForm);
-  const [editingValue, setEditingValue] = useState<string | null>(null);
+  const [form, setForm, clearFormDraft] = useAdminDraft<EventTypeForm>(user?.id, "event-type-form", emptyForm);
+  const [editingValue, setEditingValue, clearEditingDraft] = useAdminDraft<string | null>(user?.id, "event-type-editing-value", null);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
@@ -36,6 +39,8 @@ export default function EventTypesPage() {
   useEffect(() => { void load(); }, []);
 
   const reset = () => {
+    clearFormDraft();
+    clearEditingDraft();
     setForm(emptyForm);
     setEditingValue(null);
   };

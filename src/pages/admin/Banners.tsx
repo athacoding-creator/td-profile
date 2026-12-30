@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminDraft } from "@/hooks/useAdminDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,9 +15,10 @@ import { bannerCta, hasBannerCta, isSafeBannerUrl, type HomeBannerData } from "@
 const emptyForm = { title: "", image_url: "", showCta: false, cta_label: "", cta_href: "", sort_order: 0, is_active: true };
 
 export default function BannersPage() {
+  const { user } = useAuth();
   const [banners, setBanners] = useState<HomeBannerData[]>([]);
-  const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm, clearFormDraft] = useAdminDraft(user?.id, "banner-form", emptyForm);
+  const [editingId, setEditingId, clearEditingDraft] = useAdminDraft<string | null>(user?.id, "banner-editing-id", null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -34,7 +37,7 @@ export default function BannersPage() {
 
   useEffect(() => { void load(); }, []);
 
-  const reset = () => { setForm(emptyForm); setEditingId(null); };
+  const reset = () => { clearFormDraft(); clearEditingDraft(); setForm(emptyForm); setEditingId(null); };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSafeBannerUrl(form.image_url)) return toast.error("Upload foto atau isi URL foto yang valid.");

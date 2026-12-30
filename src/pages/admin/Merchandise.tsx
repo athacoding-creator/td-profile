@@ -1,6 +1,8 @@
 import { confirmDelete } from "@/lib/confirmDelete";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminDraft } from "@/hooks/useAdminDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,10 +22,12 @@ type Reward = {
 };
 
 const empty = { name: "", description: "", cost_points: 100, stock: 0, image_url: "", is_active: true };
+type MerchandiseForm = Omit<typeof empty, "cost_points" | "stock"> & { cost_points: number | string; stock: number | string };
 
 export default function Merchandise() {
+  const { user } = useAuth();
   const [rewards, setRewards] = useState<Reward[]>([]);
-  const [form, setForm] = useState<any>(empty);
+  const [form, setForm, clearFormDraft] = useAdminDraft<MerchandiseForm>(user?.id, "merchandise-create", empty);
 
   const load = async () => {
     const { data } = await supabase.from("rewards").select("*").order("created_at", { ascending: false });
@@ -51,6 +55,7 @@ export default function Merchandise() {
     });
     if (error) return toast.error(error.message);
     toast.success("Merchandise ditambahkan");
+    clearFormDraft();
     setForm(empty);
   };
 
