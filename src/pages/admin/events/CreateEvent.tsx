@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminDraft } from "@/hooks/useAdminDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,25 +17,40 @@ import { EpisodeFields, OnlineFields, RecurringPinFields, PaymentCategoryFields 
 
 /** Form "Buat Event Baru". */
 export function CreateEvent({ programs, eventTypes, defaultPoints, onCreated }: { programs: any[]; eventTypes: EventTypeRecord[]; defaultPoints: number; onCreated: () => void }) {
+  const { user } = useAuth();
+  const initialForm = { gender: "ALL", points_reward: defaultPoints, program_id: "", is_pinned: false, allow_group_registration: false, is_recurring: false, recurring_days: [], registration_type: "free", price: 0, min_infaq: 0, max_infaq: 100000, max_participants: "", is_online: false, youtube_url: "", episode_count: 0, episode_youtube_urls: [], event_type: "kajian" };
   // fields kategori pembayaran (kelas, futsal, dll)
-  const [form, setForm] = useState<any>({ gender: "ALL", points_reward: defaultPoints, program_id: "", is_pinned: false, allow_group_registration: false, is_recurring: false, recurring_days: [], registration_type: "free", price: 0, min_infaq: 0, max_infaq: 100000, max_participants: "", is_online: false, youtube_url: "", episode_count: 0, episode_youtube_urls: [], event_type: "kajian" });
-  useEffect(() => { setForm((f: any) => ({ ...f, points_reward: f.points_reward ?? defaultPoints })); }, [defaultPoints]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Struktur event berubah sesuai tipe event.
+  const [form, setForm, clearFormDraft, hasFormDraft] = useAdminDraft<any>(user?.id, "create-event", initialForm);
+  useEffect(() => { setForm((f: any) => ({ ...f, points_reward: f.points_reward ?? defaultPoints })); }, [defaultPoints, setForm]);
   useEffect(() => {
     if (!eventTypes.length) return;
-    setForm((f: any) => ({ ...f, event_type: eventTypes.some((type) => type.value === f.event_type) ? f.event_type : eventTypes[0].value, registration_type: getDefaultRegistrationType(f.event_type, eventTypes) }));
-  }, [eventTypes]);
-  const [positions, setPositions] = useState(() => defaultRowsFor("olahraga"));
+    setForm((f: any) => {
+      const eventType = eventTypes.some((type) => type.value === f.event_type) ? f.event_type : eventTypes[0].value;
+      return {
+        ...f,
+        event_type: eventType,
+        registration_type: hasFormDraft && eventType === f.event_type
+          ? (f.registration_type ?? getDefaultRegistrationType(eventType, eventTypes))
+          : getDefaultRegistrationType(eventType, eventTypes),
+      };
+    });
+  }, [eventTypes, hasFormDraft, setForm]);
+  const [positions, setPositions, clearPositionsDraft] = useAdminDraft(user?.id, "create-event-positions", defaultRowsFor("olahraga"));
+  const previousEventType = useRef(form.event_type);
   const isSportEvent = SPORT_EVENT_TYPES.includes(form.event_type);
   const isClass = isClassEvent(form.event_type);
 
   // Reset positions when event_type changes
   useEffect(() => {
+    if (previousEventType.current === form.event_type) return;
+    previousEventType.current = form.event_type;
     if (isSportEvent) {
       setPositions(defaultRowsFor(form.event_type));
     } else {
       setPositions([]);
     }
-  }, [form.event_type, isSportEvent]);
+  }, [form.event_type, isSportEvent, setPositions]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,8 +112,9 @@ export function CreateEvent({ programs, eventTypes, defaultPoints, onCreated }: 
       }
     }
     toast.success("Event dibuat");
-    setForm({ gender: "ALL", points_reward: defaultPoints, program_id: "", is_pinned: false, allow_group_registration: false
-    , is_recurring: false, recurring_days: [], registration_type: "free", price: 0, min_infaq: 0, max_infaq: 100000, max_participants: "", is_online: false, youtube_url: "", episode_count: 0, episode_youtube_urls: [], event_type: "kajian" });
+    clearFormDraft();
+    clearPositionsDraft();
+    setForm({ ...initialForm });
     setPositions(defaultRowsFor("olahraga"));
     onCreated();
   };
@@ -104,6 +122,9 @@ export function CreateEvent({ programs, eventTypes, defaultPoints, onCreated }: 
   return (
     <Section title="Buat Event">
       <form onSubmit={create} className="grid gap-2 sm:gap-3 md:gap-4 md:grid-cols-2">
+        <p className="text-xs text-muted-foreground md:col-span-2" role="status">
+          {hasFormDraft ? "Draf sebelumnya dipulihkan. " : ""}Isian tersimpan otomatis di perangkat ini saat Anda berpindah halaman.
+        </p>
         <div className="space-y-1.5"><Label className="text-xs sm:text-sm">Judul</Label><Input required value={form.title ?? ""} onChange={(e) => setForm({ ...form, title: e.target.value })} className="text-sm h-9 sm:h-10" /></div>
         <div className="space-y-1.5"><Label className="text-xs sm:text-sm">Pengisi Acara (Speaker)</Label><Input value={form.speaker ?? ""} onChange={(e) => setForm({ ...form, speaker: e.target.value })} placeholder="Contoh: Ustadz Fatih Karim" className="text-sm h-9 sm:h-10" /></div>
         <div className="space-y-1.5">

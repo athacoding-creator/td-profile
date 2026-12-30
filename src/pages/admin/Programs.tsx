@@ -1,6 +1,8 @@
 import { confirmDelete } from "@/lib/confirmDelete";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminDraft } from "@/hooks/useAdminDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +15,9 @@ import { Section } from "./components";
 
 export default function ProgramsPage() {
   const { programs, reloadPrograms } = useAdmin();
-  const [form, setForm] = useState<any>({ code: "", name: "", description: "", gender_restriction: "", category: "single" });
+  const { user } = useAuth();
+  const initialForm = { code: "", name: "", description: "", gender_restriction: "", category: "single" };
+  const [form, setForm, clearFormDraft] = useAdminDraft<typeof initialForm>(user?.id, "program-create", initialForm);
   const [editProgramId, setEditProgramId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>({ name: "", description: "", gender_restriction: "", category: "single" });
   const [qr, setQr] = useState<{ id: string; url: string } | null>(null);
@@ -29,6 +33,7 @@ export default function ProgramsPage() {
     });
     if (error) return toast.error(error.message);
     toast.success("Program dibuat");
+    clearFormDraft();
     setForm({ code: "", name: "", description: "", gender_restriction: "", category: "single" });
     reloadPrograms();
   };

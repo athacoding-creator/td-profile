@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { Section } from "./components";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useAdminDraft } from "@/hooks/useAdminDraft";
 import { calculateDiscountAmount, calculateFinalPrice, formatRupiah, getProductDiscountPercent, ShopCategory, ShopProduct } from "@/lib/shop";
 
 const db = supabase as any;
@@ -15,9 +17,10 @@ const blankForm = { id: "", category_id: "", name: "", description: "", image_ur
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || crypto.randomUUID();
 
 export default function ShopProducts() {
+  const { user } = useAuth();
   const [products, setProducts] = useState<ShopProduct[]>([]);
   const [categories, setCategories] = useState<ShopCategory[]>([]);
-  const [form, setForm] = useState(blankForm);
+  const [form, setForm, clearFormDraft] = useAdminDraft(user?.id, "shop-product-form", blankForm);
   const [categoryName, setCategoryName] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export default function ShopProducts() {
   };
 
   const editProduct = (product: ShopProduct) => setForm({ id: product.id, category_id: product.category_id ?? "", name: product.name, description: product.description ?? "", image_url: product.image_url ?? "", price: String(product.price), discount_enabled: product.discount_enabled, discount_type: product.discount_type, discount_value: String(product.discount_value), stock: String(product.stock), is_available: product.is_available, is_featured: product.is_featured });
-  const reset = () => setForm(blankForm);
+  const reset = () => { clearFormDraft(); setForm(blankForm); };
 
   const saveProduct = async (event: FormEvent) => {
     event.preventDefault();
